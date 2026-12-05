@@ -3,95 +3,95 @@
   "kbl": {
    "ok": false,
    "error": "https://api-stats.kbl.or.kr/api/records/player/general/traditional?seasonCode=49&gameCode=01&sortDataSc=SCORE&sortOrderSc=desc&perCn=0&lastCn=0&partIfList=0&draftNo=0&listCn=600&pageNo=1&ruleCk=0 → HTTP 401",
-   "failedAt": "2026-12-06T04:32+09:00"
+   "failedAt": "2026-12-06T06:06+09:00"
   },
   "nba": {
    "ok": true,
-   "at": "2026-12-06T04:32+09:00",
+   "at": "2026-12-06T06:06+09:00",
    "players": 490,
    "teams": 30,
    "changed": true,
-   "ms": 7077
+   "ms": 8911
   },
   "ncaa": {
    "ok": true,
-   "at": "2026-12-06T04:51+09:00",
+   "at": "2026-12-06T06:06+09:00",
    "players": 900,
    "teams": 321,
    "changed": true,
-   "ms": 2266
+   "ms": 4776
   },
   "el": {
    "ok": true,
-   "at": "2026-12-06T04:51+09:00",
+   "at": "2026-12-06T06:06+09:00",
    "players": 309,
    "teams": 24,
    "changed": true,
-   "ms": 11614
+   "ms": 12167
   },
   "ucol": {
    "ok": true,
-   "at": "2026-12-06T04:51+09:00",
+   "at": "2026-12-06T06:06+09:00",
    "players": 155,
    "teams": 11,
    "changed": true,
-   "ms": 3091
+   "ms": 2486
   },
   "eu_acb": {
    "ok": false,
    "error": "https://basketball.realgm.com/international/league/4/Spanish-ACB/stats/2027/Totals/All/All/points/All/desc/1 → HTTP 403",
-   "failedAt": "2026-12-06T04:32+09:00"
+   "failedAt": "2026-12-06T06:06+09:00"
   },
   "eu_bsl": {
    "ok": false,
    "error": "https://basketball.realgm.com/international/league/7/Turkish-BSL/stats/2027/Totals/All/All/points/All/desc/1 → HTTP 403",
-   "failedAt": "2026-12-06T04:32+09:00"
+   "failedAt": "2026-12-06T06:06+09:00"
   },
   "eu_gbl": {
    "ok": false,
    "error": "https://basketball.realgm.com/international/league/8/Greek-HEBA-A1/stats/2027/Totals/All/All/points/All/desc/1 → HTTP 403",
-   "failedAt": "2026-12-06T04:32+09:00"
+   "failedAt": "2026-12-06T06:06+09:00"
   },
   "eu_lba": {
    "ok": false,
    "error": "https://basketball.realgm.com/international/league/6/Italian-Lega-Basket-Serie-A/stats/2027/Totals/All/All/points/All/desc/1 → HTTP 403",
-   "failedAt": "2026-12-06T04:32+09:00"
+   "failedAt": "2026-12-06T06:06+09:00"
   },
   "eu_lnb": {
    "ok": false,
    "error": "https://basketball.realgm.com/international/league/12/French-Jeep-Elite/stats/2027/Totals/All/All/points/All/desc/1 → HTTP 403",
-   "failedAt": "2026-12-06T04:32+09:00"
+   "failedAt": "2026-12-06T06:06+09:00"
   },
   "eu_bbl": {
    "ok": false,
    "error": "https://basketball.realgm.com/international/league/15/German-BBL/stats/2027/Totals/All/All/points/All/desc/1 → HTTP 403",
-   "failedAt": "2026-12-06T04:32+09:00"
+   "failedAt": "2026-12-06T06:06+09:00"
   },
   "eu_aba": {
    "ok": false,
    "error": "https://basketball.realgm.com/international/league/18/Adriatic-League-Liga-ABA/stats/2027/Totals/All/All/points/All/desc/1 → HTTP 403",
-   "failedAt": "2026-12-06T04:32+09:00"
+   "failedAt": "2026-12-06T06:06+09:00"
   },
   "eu_lkl": {
    "ok": false,
    "error": "https://basketball.realgm.com/international/league/10/Lithuanian-LKL/stats/2027/Totals/All/All/points/All/desc/1 → HTTP 403",
-   "failedAt": "2026-12-06T04:32+09:00"
+   "failedAt": "2026-12-06T06:06+09:00"
   },
   "eu_isr": {
    "ok": false,
    "error": "https://basketball.realgm.com/international/league/11/Israeli-BSL/stats/2027/Totals/All/All/points/All/desc/1 → HTTP 403",
-   "failedAt": "2026-12-06T04:32+09:00"
+   "failedAt": "2026-12-06T06:06+09:00"
   },
   "eu_vtb": {
    "ok": false,
    "error": "https://basketball.realgm.com/international/league/35/VTB-United-League/stats/2027/Totals/All/All/points/All/desc/1 → HTTP 403",
-   "failedAt": "2026-12-06T04:32+09:00"
+   "failedAt": "2026-12-06T06:06+09:00"
   },
   "news": {
    "ok": true,
-   "at": "2026-12-06T04:32+09:00"
+   "at": "2026-12-06T06:06+09:00"
   }
  },
- "checked": "2026-12-06T04:51+09:00",
+ "checked": "2026-12-06T06:06+09:00",
  "season": "2026-27"
 }
