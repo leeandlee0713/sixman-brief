@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="KBL·고교·대학·NBA·NCAA·유로리그·유럽 10개 리그의 팀, 선수, 리그 흐름을 한곳에서 살펴보는 개인 농구 분석실.">
+<title>The Sixman Brief · 농구 분석실</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23141413'/%3E%3Ctext x='16' y='22' font-size='15' font-family='Arial' font-weight='700' text-anchor='middle' fill='%23ff9a62'%3E6M%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUITE@2.0.5/fonts/variable/woff2/SUITE-Variable.css">
+<style>
+/*CSS*/
+.sub-tabs{margin-top:8px}
+.sub-tabs .tabs{flex-wrap:wrap}
+.section-head{flex-wrap:wrap}
+.brand-mark{letter-spacing:-.04em}
+</style>
+</head>
+<body>
+<a class="skip" href="#main" id="skip-link">본문으로 이동</a>
+<header class="topbar">
+<div class="top-inner">
+<a class="brand" href="#home" aria-label="더 식스맨 브리프 홈">
+<span class="brand-mark" aria-hidden="true">6M</span>
+<span class="brand-name">The Sixman <b>Brief</b></span>
+</a>
+<div class="qsearch" role="search">
+<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l3.6 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+<input id="qs" type="search" autocomplete="off" spellcheck="false" placeholder="선수 이름으로 바로 찾기 (한글·영문)" aria-label="선수 빠른 검색" role="combobox" aria-expanded="false" aria-controls="qs-list" aria-autocomplete="list">
+<kbd aria-hidden="true">/</kbd>
+<ul id="qs-list" class="qs-list" role="listbox" hidden></ul>
+</div>
+<nav class="nav" aria-label="주요 메뉴">
+<a href="#home">홈</a>
+<a href="#kbl">KBL</a>
+<a href="#hs">고교농구</a>
+<a href="#ucol">대학농구</a>
+<a href="#nba">NBA</a>
+<a href="#ncaa">NCAA</a>
+<a href="#el">유로리그</a>
+<a href="#eu">유럽리그</a>
+<a href="#search">선수 검색</a>
+<a href="#compare">선수 비교</a>
+<a href="#news">뉴스</a>
+<a href="#columns">칼럼</a>
+<a href="#glossary">용어사전</a>
+</nav>
+<div class="update">
+<div><span class="update-label">데이터 기준:</span> <time id="updated">파일 불러오는 중</time></div>
+<button type="button" data-action="reload">새로고침</button>
+</div>
+</div>
+</header>
+<main id="main" class="shell" tabindex="-1">
+<div id="issues"></div>
+<div id="app" aria-busy="true">
+<p class="sr-only">분석 데이터를 불러오고 있습니다.</p>
+<div class="skeleton hero-sk"></div>
+<div class="grid two"><div class="skeleton"></div><div class="skeleton"></div></div>
+</div>
+<footer class="footer">
+<details>
+<summary>데이터와 분석 기준</summary>
+<p>열거나 새로고침할 때마다 data 폴더의 최신 파일을 읽습니다. 기록은 매시간 자동으로 다시 모읍니다: KBL은 KBL 기록실, NBA·NCAA는 ESPN, 유로리그는 유로리그 공식 기록, 유럽 10개 국내 리그는 RealGM, 대학농구는 KUSF U-리그 기록실, 뉴스는 구글 뉴스입니다. 고교농구는 공개된 개인 기록 DB가 없어 주요 전국대회 기록 기사를 모아 정리합니다. 실시간 경기 중계는 제공하지 않습니다.</p>
+<p>공헌도(EFF)=득점+리바운드+어시스트+스틸+블록−(야투 시도−성공)−(자유투 시도−성공)−턴오버. 경기당 값으로 순위를 매기며, 출전 경기가 리그 최다의 40% 이상이고 경기당 10분(NBA 12분) 이상 뛴 선수만 순위권으로 봅니다. 대학·고교처럼 야투 시도·턴오버가 공개되지 않는 리그는 가산 항목만 더한 간이 공헌도를 씁니다.</p>
+<p>TS%=득점÷(2×(야투 시도+0.44×자유투 시도)), eFG%=(야투 성공+0.5×3점 성공)÷야투 시도. 야투율·TS%는 경기당 야투 5개, 3점슛 성공률은 경기당 3점 2개, 자유투 성공률은 경기당 1.5개 이상 시도한 선수만 순위에 넣습니다. 출전시간은 KBL 기록실처럼 분:초로 표기합니다.</p>
+<p>분류는 공헌도 기준입니다. 리그 순위권 상위 4%(인원수 올림)는 리그 최상위권, 그다음 팀 내 1·2위이면서 리그 상위 60% 안이면 팀 핵심, 경기당 22분 이상이거나 절반 이상 선발 출전하면 주전, 나머지는 로테이션·벤치입니다. 기록이 적은 리그는 팀 내 공헌도 5위 안을 주전으로 봅니다.</p>
+<p>유사 선수는 9가지 툴(득점력·슈팅 효율·3점·자유투 획득·리바운드·패스·수비 활동·볼 관리·사이즈)을 리그 안에서 20-80 등급으로 환산해 거리가 가까운 순으로 고릅니다. 고교·대학 선수는 프로 선수의 비교 대상에서 빠집니다.</p>
+</details>
+<p>The Sixman Brief · 벤치에서 경기를 바꾸는 여섯 번째 선수처럼, 놓친 흐름을 채워 드립니다.</p>
+</footer>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>
+/*JS*/
+</script>
+</body>
+</html>

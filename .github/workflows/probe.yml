@@ -1,0 +1,23 @@
+name: probe-sources
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: "URLs (공백으로 구분)"
+        required: true
+      chars:
+        description: "응답 미리보기 길이"
+        required: false
+        default: "400"
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/probe.mjs
+        env:
+          URLS: ${{ github.event.inputs.urls }}
+          CHARS: ${{ github.event.inputs.chars }}
