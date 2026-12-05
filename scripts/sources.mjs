@@ -77,7 +77,7 @@ function espnStandings(j) {
       teams.push({ id: e.team.abbreviation, name: e.team.displayName, short: e.team.shortDisplayName, conf: conf || node.abbreviation || node.name,
         w: s.wins, l: s.losses, pf: s.pointsFor, pa: s.pointsAgainst, espn: e.team.id });
     }
-    for (const c of node.children || []) walk(c, c.abbreviation || c.name);
+    for (const c of node.children || []) walk(c, c.shortName || c.name || c.abbreviation);
   };
   walk(j, null);
   return teams;
@@ -196,16 +196,42 @@ export async function euroleague() {
   }).filter(p => p.gp > 0);
   for (const p of players) p.pir = null;
   (j.players || []).forEach(x => { const p = players.find(p => p.id === "el" + x.player?.code); if (p) p.pir = num(x.pir); });
-  // Standings from RealGM (team names differ, so match by the longest shared word)
-  let st = [];
-  try { st = await rgStandings(1, "Euroleague"); } catch (e) { log("el standings", e.message); }
-  const words = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z]+/).filter(w => w.length > 3 && !/basket|club|bc$|team/.test(w));
-  const teams = [...tmap.values()].map(t => {
-    const ws = words(t.name);
-    const m = st.find(s => words(s.name).some(w => ws.includes(w)));
-    return { ...t, short: m?.name || null, w: m ? m.w : null, l: m ? m.l : null, pf: m?.pf ?? null, pa: m?.pa ?? null };
+  const FEED = "https://feeds.incrowdsports.com/provider/euroleague-feeds";
+  // Bio: height, weight, birth date, position, nationality, jersey
+  try {
+    const pj = await getJSON(`${FEED}/v2/competitions/E/seasons/${code}/people?personType=J&limit=600`);
+    const bio = new Map((pj.data || []).map(d => [d.person?.code, d]));
+    for (const p of players) {
+      const d = bio.get(p.id.slice(2)); if (!d) continue;
+      const pe = d.person || {};
+      p.ht = pe.height || null; p.wt = pe.weight || null; p.nat = pe.country?.name || null; p.jersey = d.dorsal || null;
+      p.pos = { Guard: "G", Forward: "F", Center: "C" }[d.positionName] || d.positionName || null;
+      if (pe.birthDate) { const b = new Date(pe.birthDate), n = new Date(); p.age = n.getFullYear() - b.getFullYear() - (n < new Date(n.getFullYear(), b.getMonth(), b.getDate()) ? 1 : 0); }
+      if (d.club?.code && tmap.has(d.club.code)) p.t = p.t || d.club.code;
+    }
+  } catch (e) { log("el people", e.message); }
+  // Standings: newest round whose table has games played
+  let best = null;
+  for (let r = 1; r <= 40; r++) {
+    try {
+      const s = await getJSON(`${FEED}/v3/competitions/E/seasons/${code}/rounds/${r}/basicstandings`);
+      const gp = (s.teams || []).reduce((a, t) => a + (t.gamesPlayed || 0), 0);
+      if (!s.teams?.length || (best && gp <= best.gp)) break;
+      best = { gp, s };
+    } catch { break; }
+    await sleep(120);
+  }
+  let clubs = [];
+  try { clubs = (await getJSON(`${FEED}/v2/competitions/E/seasons/${code}/clubs`)).data || []; } catch {}
+  const st = new Map((best?.s.teams || []).map(t => [t.club?.code, t]));
+  const ids = new Set([...clubs.map(c => c.code), ...st.keys()]);
+  const teams = [...ids].filter(Boolean).map(id => {
+    const s = st.get(id), c = clubs.find(c => c.code === id) || s?.club || tmap.get(id) || {};
+    return { id, name: c.name || tmap.get(id)?.name || id, short: c.abbreviatedName || c.editorialName || null,
+      w: s ? s.gamesWon : null, l: s ? s.gamesLost : null, pf: s ? s.pointsFor : null, pa: s ? s.pointsAgainst : null };
   });
-  try { await realgmBio(1, "Euroleague", players, p => p.en); } catch (e) { log("el bio", e.message); }
+  // Players whose club left the competition keep their team code
+  for (const [id, t] of tmap) if (!ids.has(id)) teams.push({ id, name: t.name, w: null, l: null });
   log("euroleague", players.length, "players", teams.length, "teams");
   return { teams, players, source: "EuroLeague 공식 기록" };
 }
@@ -221,13 +247,18 @@ export async function ucol() {
   const H = stats.head;
   const col = (r, k) => r._cells[H.indexOf(k)];
   const teams = new Map();
+  // Names sit in <th> cells of a separate fixed column, in the same order as the stat rows.
+  const nm = [...names.html.matchAll(/<th[^>]*>\s*<a[^>]*p_code=(\d+)[^>]*>([\s\S]*?)<\/a>\s*<\/th>/gi)].map(m => {
+    const team = (m[2].match(/teamname[^>]*>\s*\(([^)]+)\)/) || [])[1] || "";
+    return { code: m[1], n: strip(m[2].replace(/<span[\s\S]*$/i, "")), team: team.trim() };
+  });
+  log("kusf names", nm.length, "rows", stats.rows.length);
   const players = stats.rows.map((r, i) => {
-    const raw = names.rows[i]?._cells?.[0] || "";
-    const m = raw.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
-    const n = (m ? m[1] : raw).trim(), team = m ? m[2].trim() : "";
-    if (!teams.has(team)) teams.set(team, { id: team, ko: team, w: null, l: null });
+    const x = nm[i] || {};
+    const n = x.n || "", team = x.team || "";
+    if (team && !teams.has(team)) teams.set(team, { id: team, ko: team, w: null, l: null });
     const gp = num(col(r, "경기수"));
-    const p = player({ id: "uc" + (n + team).replace(/\s+/g, ""), n, t: team, gp, pts: num(col(r, "득점")),
+    const p = player({ id: "uc" + (x.code || (n + team)), n, t: team, gp, pts: num(col(r, "득점")),
       ast: num(col(r, "AS")) * gp, reb: num(col(r, "리바운드")) * gp, stl: num(col(r, "스틸")) * gp, blk: num(col(r, "블록")) * gp });
     p.p2 = pct(col(r, "2점슛")); p.p3 = pct(col(r, "3점슛")); p.pft = pct(col(r, "자유투"));
     return p;
