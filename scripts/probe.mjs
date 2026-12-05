@@ -4,7 +4,7 @@ const H = { "User-Agent": UA, "Accept": "text/html,application/xhtml+xml,applica
 const urls = (process.env.URLS || "").split(/\s+/).map(s => s.trim()).filter(Boolean);
 for (const u of urls) {
   try {
-    const r = await fetch(u, { headers: H, redirect: "follow" });
+    const r = await fetch(u, { headers: H, redirect: "follow", signal: AbortSignal.timeout(15000) });
     const t = await r.text();
     console.log("\n##", r.status, u, "len", t.length, "server", r.headers.get("server"), "cf", r.headers.get("cf-mitigated") || "");
     console.log(t.replace(/\s+/g, " ").slice(0, Number(process.env.CHARS || 400)));

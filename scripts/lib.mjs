@@ -23,7 +23,7 @@ export const DAY = 864e5;
 export async function getText(url, opt = {}, tries = 3) {
   for (let i = 0; i < tries; i++) {
     try {
-      const r = await fetch(url, { ...opt, headers: { "User-Agent": UA, "Accept-Language": "ko-KR,ko;q=0.9,ja;q=0.8,en;q=0.7", ...(opt.headers || {}) } });
+      const r = await fetch(url, { signal: AbortSignal.timeout(30000), ...opt, headers: { "User-Agent": UA, "Accept-Language": "ko-KR,ko;q=0.9,ja;q=0.8,en;q=0.7", ...(opt.headers || {}) } });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const buf = Buffer.from(await r.arrayBuffer());
       return { text: buf.toString("utf8"), res: r };
