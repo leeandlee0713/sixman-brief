@@ -41,73 +41,98 @@
   },
   "eu_acb": {
    "ok": true,
-   "mode": "snapshot",
-   "at": "2026-12-06T04:53+09:00",
-   "players": 260,
-   "note": "브라우저 스냅샷"
+   "mode": "official",
+   "at": "2026-12-06T17:48+09:00",
+   "checkedAt": "2026-12-06T17:48+09:00",
+   "players": 267,
+   "finished": 84,
+   "validated": 84,
+   "errors": 0,
+   "note": "공식 종료 경기 검증 완료"
   },
   "eu_bsl": {
    "ok": true,
    "mode": "snapshot",
    "at": "2026-12-06T04:53+09:00",
-   "players": 227,
-   "note": "브라우저 스냅샷"
+   "note": "자동 갱신 제외(스냅샷) · 공식 사이트 접근 차단"
   },
   "eu_gbl": {
    "ok": true,
-   "mode": "snapshot",
-   "at": "2026-12-06T04:53+09:00",
-   "players": 206,
-   "note": "브라우저 스냅샷"
+   "mode": "official",
+   "at": "2026-12-06T17:48+09:00",
+   "checkedAt": "2026-12-06T17:48+09:00",
+   "players": 213,
+   "finished": 61,
+   "validated": 61,
+   "errors": 0,
+   "note": "공식 종료 경기 검증 완료"
   },
   "eu_lba": {
-   "ok": true,
-   "mode": "snapshot",
+   "ok": false,
+   "mode": "initial_sync",
    "at": "2026-12-06T04:53+09:00",
+   "checkedAt": "2026-12-06T17:48+09:00",
    "players": 212,
-   "note": "브라우저 스냅샷"
+   "finished": 73,
+   "validated": 72,
+   "errors": 1,
+   "note": "기존 시즌 기록 유지 · 공식 경기 수집/검증 중"
   },
   "eu_lnb": {
    "ok": true,
    "mode": "snapshot",
    "at": "2026-12-06T04:53+09:00",
-   "players": 210,
-   "note": "브라우저 스냅샷"
+   "note": "자동 갱신 제외(스냅샷) · 공식 사이트 접근 차단"
   },
   "eu_bbl": {
    "ok": true,
    "mode": "snapshot",
    "at": "2026-12-06T04:53+09:00",
-   "players": 251,
-   "note": "브라우저 스냅샷"
+   "note": "자동 갱신 제외(스냅샷) · 공개 기록 API 인증 필요·robots 수집 금지"
   },
   "eu_aba": {
-   "ok": true,
-   "mode": "snapshot",
+   "ok": false,
+   "mode": "initial_sync",
    "at": "2026-12-06T04:53+09:00",
+   "checkedAt": "2026-12-06T17:48+09:00",
    "players": 277,
-   "note": "브라우저 스냅샷"
+   "finished": 85,
+   "validated": 75,
+   "errors": 10,
+   "note": "기존 시즌 기록 유지 · 공식 경기 수집/검증 중"
   },
   "eu_lkl": {
-   "ok": true,
-   "mode": "snapshot",
+   "ok": false,
+   "mode": "initial_sync",
    "at": "2026-12-06T04:53+09:00",
+   "checkedAt": "2026-12-06T17:48+09:00",
    "players": 134,
-   "note": "브라우저 스냅샷"
+   "finished": 58,
+   "validated": 57,
+   "errors": 1,
+   "note": "기존 시즌 기록 유지 · 공식 경기 수집/검증 중"
   },
   "eu_isr": {
    "ok": true,
-   "mode": "snapshot",
-   "at": "2026-12-06T04:53+09:00",
-   "players": 185,
-   "note": "브라우저 스냅샷"
+   "mode": "official",
+   "at": "2026-12-06T17:48+09:00",
+   "checkedAt": "2026-12-06T17:48+09:00",
+   "players": 186,
+   "finished": 50,
+   "validated": 50,
+   "errors": 0,
+   "note": "공식 종료 경기 검증 완료"
   },
   "eu_vtb": {
    "ok": true,
-   "mode": "snapshot",
-   "at": "2026-12-06T04:53+09:00",
-   "players": 163,
-   "note": "브라우저 스냅샷"
+   "mode": "official",
+   "at": "2026-12-06T17:48+09:00",
+   "checkedAt": "2026-12-06T17:48+09:00",
+   "players": 164,
+   "finished": 64,
+   "validated": 64,
+   "errors": 0,
+   "note": "공식 종료 경기 검증 완료"
   },
   "news": {
    "ok": true,
