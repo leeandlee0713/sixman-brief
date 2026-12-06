@@ -55,7 +55,7 @@ def main():
         elif d['league'] in reports:reports[d['league']]['errors']+=1
     changed=[] if a.dry_run else pub.publish(ok,domestic_reports=reports)
     summary={'dryRun':a.dry_run,'collected':len(collected),'validated':len(ok),'rejected':len(collected)-len(ok),
-             'changed':changed,'leagues':{k:{x:y for x,y in v.items() if x!='matchIds'} for k,v in reports.items()}}
+             'changed':changed,'leagues':{k:{x:y for x,y in v.items() if x not in ('matchIds','teamNames')} for k,v in reports.items()}}
     print(json.dumps(summary,ensure_ascii=False,indent=1),flush=True)
     Path(__file__).with_name('last_run.json').write_text(json.dumps(summary,ensure_ascii=False,indent=1))
     # A partial source failure is visible as a failing run, while valid other leagues are retained.

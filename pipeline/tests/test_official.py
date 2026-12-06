@@ -40,6 +40,12 @@ class OfficialParsers(unittest.TestCase):
         case=next(c for c in CASES if c['league']=='eu_aba')
         with self.assertRaises(ValueError):
             ABA().parse(case['game'],BeautifulSoup((FIX/case['file']).read_text().replace('game finished',''),'html.parser'))
+    def test_aba_sponsor_colon_does_not_split_club_name(self):
+        games=ABA().parse_schedule(BeautifulSoup((FIX/'aba_colon_calendar.html').read_text(),'html.parser'))
+        self.assertEqual(len(games),2)
+        for g in games:
+            self.assertIn('Igokea m:tel',(g['home'],g['away']))
+            self.assertNotIn('tel',(g['home'],g['away']))
     def test_israel_cups_and_same_day_games_are_excluded(self):
         cal=json.loads((FIX/'isr_calendar.json').read_text())
         r=Mock();r.json.return_value=cal
@@ -189,6 +195,15 @@ class Publishing(unittest.TestCase):
         archive.write_text(json.dumps(payload))
         self.pub().publish([],self.report(ids))
         self.assertEqual(json.loads(archive.read_text())['matches'][0],original)
+    def test_schedule_team_names_reconcile_archive_and_aggregate(self):
+        ids=[self.m['match_id']];self.pub().publish([self.m],self.report(ids))
+        archive=self.data/'matches'/'basketball'/self.league/'2026-27.json'
+        payload=json.loads(archive.read_text());payload['matches'][0]['away_team']='incorrect split'
+        archive.write_text(json.dumps(payload))
+        report=self.report(ids);report[self.league]['teamNames']={ids[0]:[self.m['home_team'],self.m['away_team']]}
+        self.pub().publish([],report)
+        self.assertEqual(json.loads(archive.read_text())['matches'][0],self.m)
+        self.assertNotIn('incorrect split',[t['name'] for t in json.loads(self.file.read_text())['teams']])
     def test_id_ledger_alone_cannot_publish_incomplete_archive(self):
         self.state.mkdir();(self.state/'synced_ids.json').write_text(json.dumps([self.m['match_id']]))
         self.pub().publish([],self.report([self.m['match_id']]))

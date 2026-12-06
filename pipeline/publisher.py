@@ -158,6 +158,8 @@ class Publisher:
                 source_page=ADAPTERS[league].list_page or ADAPTERS[league].page
                 for m in payload['matches']:
                     m['source_page']=source_page
+                    names=report.get('teamNames',{}).get(m['match_id'])
+                    if names:m['home_team'],m['away_team']=names
                     if league=='eu_gbl':
                         for p in m['players']:p['name']=re.sub(r'^#\d+\s*','',p['name']).strip()
                 if _dump(archive,payload):

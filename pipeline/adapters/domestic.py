@@ -93,6 +93,7 @@ class Official:
                 if dt.tzinfo is None or not start<=dt<end or dt>=datetime.now(timezone.utc):
                     raise ValueError('schedule season/date mismatch')
             self.report.update(finished=len(games),matchIds=[self.mid(g['id']) for g in games],ok=True)
+            self.report['teamNames']={self.mid(g['id']):[g['home'],g['away']] for g in games if 'home' in g and 'away' in g}
             if not games: raise ValueError('no finished league games discovered')
             consecutive_errors=0
             for g in games:
@@ -116,7 +117,7 @@ class Official:
         except Exception as e:
             self.report.update(ok=False,errors=self.report['errors']+1)
             log_error(self.key,'schedule',f'{type(e).__name__}: {e}'[:250])
-        print(self.key,json.dumps({k:v for k,v in self.report.items() if k!='matchIds'},ensure_ascii=False),flush=True)
+        print(self.key,json.dumps({k:v for k,v in self.report.items() if k not in ('matchIds','teamNames')},ensure_ascii=False),flush=True)
         return out
 
 class LBA(Official):
@@ -264,7 +265,8 @@ class LKL(Official):
 class ABA(Official):
     key,label,page='aba','ABA 공식 기록','https://www.aba-liga.com/calendar/'
     def schedule(self):
-        s=self.soup(self.page)
+        return self.parse_schedule(self.soup(self.page))
+    def parse_schedule(self,s):
         if '2026/27' not in txt(s.select_one('#season option[selected]')):raise ValueError('wrong ABA season')
         out=[]
         for row in s.select('tr'):
@@ -272,7 +274,10 @@ class ABA(Official):
             if not a or not re.fullmatch(r'\d+\s*:\s*\d+',txt(sc)):continue
             m=re.search(r'(\d{2}\.\d{2}\.\d{4})\s+(\d{2}:\d{2})',dt)
             if not m:continue
-            names=txt(row.select_one('.hidden-xs a')).split(':');hs,away=pair(txt(sc));parts=a['href'].split('/match/')[1].split('/')
+            # The club name "Igokea m:tel" contains a colon. Only the spaced colon separates clubs.
+            names=re.split(r'\s+:\s+',txt(row.select_one('.hidden-xs a')))
+            if len(names)!=2 or any(not x.strip() for x in names):raise ValueError('ABA team pair missing or ambiguous')
+            hs,away=pair(txt(sc));parts=a['href'].split('/match/')[1].split('/')
             if parts[1:3]!=['26','1']:continue
             out.append(dict(id=parts[0],date=local_date(m[1],m[2],'%d.%m.%Y','Europe/Belgrade'),home=names[0].strip(),away=names[1].strip(),hs=hs,**{'as':away},url=a['href']))
         return out
