@@ -32,6 +32,10 @@ class OfficialParsers(unittest.TestCase):
     def test_lba_filter_labels_are_not_period_scores(self):
         case=next(c for c in CASES if c['league']=='eu_lba')
         self.assertEqual(parse(case).score['periods'],[])
+    def test_saved_sources_are_official_game_lists(self):
+        for case in CASES:
+            adapter=ADAPTERS[case['league']]()
+            self.assertEqual(parse(case).source_page,adapter.list_page or adapter.page)
     def test_aba_requires_final_marker(self):
         case=next(c for c in CASES if c['league']=='eu_aba')
         with self.assertRaises(ValueError):
@@ -92,6 +96,14 @@ class Robots(unittest.TestCase):
         p=Polite(0,0);p.s.get=Mock(return_value=response(200,'User-agent: *\nDisallow: /a?id=9\n'))
         with self.assertRaises(PermissionError):p.get('https://example.org/a',params={'id':9},check_robots=True)
         self.assertEqual(p.s.get.call_count,1)
+    def test_redirect_cannot_skip_destination_robots(self):
+        redirect=response(302);redirect.headers['Location']='https://stats.example.org/private/game'
+        p=Polite(0,0)
+        p.s.get=Mock(side_effect=[response(200,'User-agent: *\nAllow: /'),redirect,
+                                 response(200,'User-agent: *\nDisallow: /private/')])
+        with self.assertRaises(PermissionError):p.get('https://example.org/game',check_robots=True)
+        self.assertEqual(p.s.get.call_count,3)
+        self.assertEqual(p.s.get.call_args.args[0],'https://stats.example.org/robots.txt')
 
 class Publishing(unittest.TestCase):
     def setUp(self):
@@ -116,6 +128,12 @@ class Publishing(unittest.TestCase):
         self.pub().publish([],self.report([],ok=False))
         self.assertEqual(json.loads(self.file.read_text()),self.old)
         self.assertFalse(self.state.exists())
+    def test_official_totals_do_not_inherit_unverified_snapshot_bios(self):
+        self.old['players']=[{'n':self.m['players'][0]['name'],'ht':999,'pos':'snapshot'}]
+        self.file.write_text(json.dumps(self.old))
+        self.pub().publish([self.m],self.report([self.m['match_id']]))
+        player=json.loads(self.file.read_text())['players'][0]
+        self.assertNotIn('ht',player);self.assertNotIn('pos',player)
     def test_no_new_games_does_not_rewrite_aggregate(self):
         ids=[self.m['match_id']];self.pub().publish([self.m],self.report(ids));before=self.file.read_bytes()
         self.pub().publish([],self.report(ids));self.assertEqual(self.file.read_bytes(),before)

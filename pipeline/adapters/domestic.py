@@ -49,7 +49,7 @@ def embedded(text, key):
     raise ValueError('missing embedded '+key)
 
 class Official:
-    key = label = page = ''
+    key = label = page = list_page = ''
     full_schedule = True
     def __init__(self, season=SEASON, http=None):
         if season != SEASON: raise ValueError('Official competition IDs verified only for '+SEASON)
@@ -74,7 +74,7 @@ class Official:
         return Match(sport='basketball', source=self.key, league='eu_'+self.key, season=self.season,
                      match_id=self.mid(g['id']), match_date=g['date'], home_team=g['home'], away_team=g['away'],
                      score={'home':g['hs'],'away':g['as'],'periods':periods or []}, competition=self.label,
-                     round=str(g.get('round','')), source_page=g['url'], players=players)
+                     round=str(g.get('round','')), source_page=self.list_page or self.page, players=players)
     def run(self, synced, max_games=80):
         out=[]
         try:
@@ -107,6 +107,7 @@ class Official:
 class LBA(Official):
     key,label,page='lba','LBA 공식 기록','https://www.legabasket.it/'
     calendar=page+'api/championships/get-championships-calendar-by-id?id=602'
+    list_page=calendar
     def schedule(self):
         first=self.fetch(self.calendar).json()
         if first['competition']['year']!=2026 or first['competition']['serie_code']!='A1': raise ValueError('wrong LBA season/division')
@@ -137,6 +138,7 @@ class LBA(Official):
 class VTB(Official):
     key,label,page='vtb','VTB 공식 통계 · Infobasket','https://vtb-league.com/'
     base='https://org.infobasket.su'
+    list_page='https://vtb-league.com/en/calendar/'
     def schedule(self):
         out=[]
         for x in self.fetch(self.base+'/Comp/GetCalendar/?comps=55613&format=json').json():
@@ -250,6 +252,7 @@ class ABA(Official):
 
 class Israel(Official):
     key,label,page='isr','이스라엘 위너리그 공식 기록','https://basket.co.il/'
+    list_page=page+'games.asp'
     def schedule(self):
         out=[]
         for group in self.fetch(self.page+'pbp/json/games_all.json').json():

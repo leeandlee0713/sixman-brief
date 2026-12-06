@@ -120,18 +120,10 @@ class Publisher:
     def build_domestic(self, league: str, matches: list[dict]):
         from adapters.domestic import ADAPTERS
         f = self.data / f"{league}.json"
-        prev = _load(self.data / f"{league}.json", {})
         players, teams = self._totals(matches, lambda m, side: m["home_team"] if side == "home" else m["away_team"],
                                       lambda m, p, t: f"{league}-{m['source']}-{p.get('player_id') or p['name']}-{t}")
-        bio = {p["n"]: p for p in prev.get("players", [])}
-        for p in players:
-            b = bio.get(p["n"])
-            if b:
-                for k in ("pos", "ht", "wt", "nat", "en"):
-                    if b.get(k) is not None:
-                        p[k] = b[k]
         out = {"league": league, "season": matches[-1]["season"] if matches else "", "source": ADAPTERS[league].label,
-               "sourcePage": ADAPTERS[league].page, "coverage": {"complete": True, "games": len(matches)},
+               "sourcePage": ADAPTERS[league].list_page or ADAPTERS[league].page, "coverage": {"complete": True, "games": len(matches)},
                "note": f"공식 출처에서 확인한 종료 경기 {len(matches)}건을 검증해 합산했습니다. 선수 미출전 행은 출전 경기 수에서 제외합니다.",
                "updated": datetime.now(KST).isoformat(timespec="minutes"), "snapshot": False, "disclaimer": DISCLAIMER,
                "teams": [{"id": t, "name": t, **v} for t, v in sorted(teams.items())], "players": players}
