@@ -26,6 +26,7 @@ on:
         default: false
 permissions:
   contents: write
+  pages: write
 concurrency:
   group: data-writes
   cancel-in-progress: false
@@ -82,6 +83,11 @@ jobs:
           if git diff --cached --quiet; then echo "no data change"; exit 0; fi
           git commit -m "sync: basketball $(date -u +%FT%RZ)"
           git push || (git pull --rebase && git push)
+      - name: Publish committed data to GitHub Pages
+        if: ${{ github.ref == 'refs/heads/main' && !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --jq .status
       - name: Surface partial collection failures
         if: ${{ steps.collect.outcome == 'failure' }}
         run: exit 1

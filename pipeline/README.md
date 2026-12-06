@@ -40,3 +40,5 @@ python pipeline/run_pipeline.py --source all
 시즌 집계: `data/eu_*.json`
 수집 상태: `data/status.json`, `pipeline/state/synced_ids.json`
 오류: `pipeline/error_logs/YYYY-MM.jsonl` (소스·경기 ID·원인만)
+
+자동 커밋 뒤에는 Pages 빌드를 명시적으로 요청한다. `GITHUB_TOKEN`으로 푸시한 커밋만으로는 Pages 빌드가 시작되지 않기 때문이다. `pages: write`는 이 저장소의 기존 사이트 빌드 요청에만 사용하며 별도 키나 외부 서비스는 필요하지 않다. 검증 브랜치와 `--dry-run`에서는 배포하지 않는다.

@@ -28,3 +28,10 @@ BSL·LNB·BBL은 자동 갱신 제외 스냅샷으로 표시한다. 다음 시�
 - 최신 경기 1개씩 시험 수집: 6개 통과, ABA 503 일시 오류 1건. 해당 오류에 대해 지연 후 한 번만 재시도하는 처리 추가.
 
 GitHub Actions 실제 실행 결과는 후속 검증 후 아래에 기록한다.
+
+## 자동 배포 연결
+
+기존 일일·매시간 워크플로는 봇 커밋만 수행하고 있었다. GitHub 공식 문서상 `GITHUB_TOKEN` 커밋은 Pages 빌드를 유발하지 않는다. 두 워크플로의 main 실행에만 `POST /repos/{owner}/{repo}/pages/builds` 단계를 추가했다. 별도 비밀키 없이 현재 저장소의 Pages 쓰기 권한만 사용한다.
+
+- https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
+- https://docs.github.com/en/rest/pages/pages#request-a-github-pages-build
