@@ -58,9 +58,15 @@ class Official:
                        'finished': 0, 'attempted': 0, 'errors': 0, 'ok': False, 'matchIds': []}
 
     def fetch(self, url):
-        r = self.http.get(url, check_robots=True)
-        if r.status_code in (502,503,504) and not r.headers.get('cf-mitigated') and 'Just a moment' not in r.text:
-            r=self.http.get(url,check_robots=True)  # one polite retry for transient upstream failure
+        for attempt in range(2):
+            try:
+                r = self.http.get(url, check_robots=True)
+            except (requests.Timeout, requests.ConnectionError) as e:
+                if attempt or isinstance(e, requests.exceptions.SSLError): raise
+                continue
+            if not attempt and r.status_code in (502,503,504) and not r.headers.get('cf-mitigated') and 'Just a moment' not in r.text:
+                continue
+            break  # at most one retry; every attempt still checks robots and waits
         r.raise_for_status()
         # All seven verified endpoints use UTF-8, some incorrectly omit the HTTP charset.
         r.encoding = 'utf-8-sig'
@@ -208,8 +214,20 @@ class LKL(Official):
                                 home_slug=teams[0]['href'].rsplit('/',1)[-1],away_slug=teams[1]['href'].rsplit('/',1)[-1],
                                 hs=scores[0],**{'as':scores[1]},url=f'https://lkl.lt/api/livestream/boxscore/{gid}'))
         return out
-    def collect(self,g):return self.parse(g,self.fetch(g['url']).json())
-    def parse(self,g,j):
+    def team_periods(self,g,j):
+        ts=list(j['gameStatistics'].values())
+        h=next((x for x in ts if x['points']==g['hs']),None)
+        a=next((x for x in ts if x['points']==g['as']),None)
+        if not h or not a or g['hs']==g['as']:raise ValueError('LKL team/final score mismatch')
+        return h['quarter_scores'],a['quarter_scores']
+    def complete_periods(self,h,a):
+        keys=sorted(h,key=int)
+        return len(keys)>=4 and keys==[str(i) for i in range(1,len(keys)+1)] and set(keys)==set(a)
+    def collect(self,g):
+        j=self.fetch(g['url']).json();h,a=self.team_periods(g,j)
+        pbp=None if self.complete_periods(h,a) else self.fetch(f"https://lkl.lt/api/livestream/play-by-play/{g['id']}").json()
+        return self.parse(g,j,pbp)
+    def parse(self,g,j,pbp=None):
         players=[]
         for side in ['home','away']:
             for x in j['boxscore'][side]['players']:
@@ -220,12 +238,27 @@ class LKL(Official):
                 for pre,key in [('fg2','fg2'),('fg3','fg3'),('ft','ft')]:st[pre+'m'],st[pre+'a']=pair(val(key))
                 players.append(PlayerLine(side,val('name'),str(val('jersey')),x['is_starter'],x['slug'],st))
         # Team-key order is not a home/away contract. Match quarter sums to distinct final scores.
-        ts=list(j['gameStatistics'].values());periods=[]
-        h=next((x for x in ts if x['points']==g['hs']),None);a=next((x for x in ts if x['points']==g['as']),None)
-        if h and a and g['hs']!=g['as']:
-            keys=sorted(h['quarter_scores'],key=int)
-            if set(keys)!=set(a['quarter_scores']):raise ValueError('LKL periods incomplete')
-            periods=[[h['quarter_scores'][k],a['quarter_scores'][k]] for k in keys]
+        h,a=self.team_periods(g,j)
+        if self.complete_periods(h,a):
+            periods=[[h[k],a[k]] for k in sorted(h,key=int)]
+        else:
+            # The official boxscore for 11631 omits home Q1–Q3. Recover only from
+            # explicit start/end scores in the official play-by-play, never zero-fill.
+            if not pbp or pbp['quarters'].get('overtime') or set(pbp['quarters']['regular'])!={'1','2','3','4'}:
+                raise ValueError('LKL periods incomplete')
+            periods=[];previous=[0,0]
+            for k in ('1','2','3','4'):
+                rows=pbp['quarters']['regular'][k]
+                def boundary(sub):
+                    scores={tuple(r['score'][s] for s in ('home','away')) for r in rows if r['type']=='period' and r['subtype']==sub}
+                    if len(scores)!=1:raise ValueError('LKL period boundary missing or ambiguous')
+                    return list(scores.pop())
+                if boundary('start')!=previous:raise ValueError('LKL play-by-play discontinuity')
+                end=boundary('end');delta=[end[i]-previous[i] for i in range(2)]
+                if any(v<0 for v in delta) or any(k in d and d[k]!=delta[i] for i,d in enumerate((h,a))):
+                    raise ValueError('LKL period sources disagree')
+                periods.append(delta);previous=end
+            if previous!=[g['hs'],g['as']]:raise ValueError('LKL play-by-play final score mismatch')
         return self.make(g,players,periods)
 
 class ABA(Official):
@@ -292,8 +325,10 @@ class Israel(Official):
         if not qs:raise ValueError('Israel period table missing')
         rows=qs[0].select('tr');h=[integer(txt(c)) for c in rows[1].select('td')[1:]];a=[integer(txt(c)) for c in rows[2].select('td')[1:]]
         if len(h)!=len(a) or len(h)<4:raise ValueError('Israel incomplete periods')
-        for side in ('home','away'):
-            if sum(p.stats['min'] or 0 for p in players if p.team==side)<199.8+25*max(0,len(h)-4):
+        for side,t in zip(('home','away'),tables):
+            total=t.select('tr')[-1].find_all('td',recursive=False)
+            # Older official tables round individual minutes to integers; use the team total.
+            if len(total)!=23 or 'סה"כ' not in txt(total[1]) or minutes(txt(total[3])) != 200+25*max(0,len(h)-4):
                 raise ValueError('Israel game has incomplete playing time')
         return self.make(g,players,list(map(list,zip(h,a))))
 

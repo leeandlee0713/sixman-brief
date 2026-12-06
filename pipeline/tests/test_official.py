@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import Mock,patch
 import requests
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from adapters.domestic import ADAPTERS,ABA,Israel,LBA,GBL,Official
+from adapters.domestic import ADAPTERS,ABA,Israel,LBA,LKL,GBL,Official
 from bs4 import BeautifulSoup
 from core.validator import check_basketball
 from core.http import Polite
@@ -54,6 +54,26 @@ class OfficialParsers(unittest.TestCase):
         for row in soup.select('table.table-sorter tr'):
             if row.select_one('a[href*="idplayer="]'):row.find_all('td',recursive=False)[15].string='00:00:01'
         with self.assertRaisesRegex(ValueError,'incomplete playing time'):GBL().parse(case['game'],soup)
+    def test_israel_rounded_player_minutes_use_explicit_team_total(self):
+        case=next(c for c in CASES if c['league']=='eu_isr')
+        soup=BeautifulSoup((FIX/case['file']).read_text(),'html.parser')
+        for row in soup.select('tr'):
+            if row.select_one('a[href*="player.asp?PlayerId="]'):
+                cell=row.find_all('td',recursive=False)[3];cell.string=cell.get_text().split(':')[0]
+        self.assertEqual(check_basketball(Israel().parse(case['game'],soup).to_dict()),[])
+        for table in soup.select('table.stats_tbl'):
+            if table.select('a[href*="player.asp?PlayerId="]'):
+                table.select('tr')[-1].find_all('td',recursive=False)[3].string='150'
+        with self.assertRaisesRegex(ValueError,'incomplete playing time'):Israel().parse(case['game'],soup)
+    def test_lkl_missing_periods_recovered_from_real_official_boundaries(self):
+        g=dict(id=11631,date='2026-11-22T17:00:00+02:00',home='Lietkabelis',away='Žalgiris',hs=94,**{'as':123})
+        j=json.loads((FIX/'lkl_11631.json').read_text());pbp=json.loads((FIX/'lkl_11631_periods.json').read_text())
+        with self.assertRaisesRegex(ValueError,'periods incomplete'):LKL().parse(g,j)
+        m=LKL().parse(g,j,pbp)
+        self.assertEqual(m.score['periods'],[[27,33],[19,28],[30,31],[18,31]])
+        self.assertEqual(check_basketball(m.to_dict()),[])
+        pbp['quarters']['regular']['3'][0]['score']['home']+=1
+        with self.assertRaises(ValueError):LKL().parse(g,j,pbp)
     def test_completed_ids_are_not_requested_again(self):
         case=CASES[0];a=LBA();a.schedule=Mock(return_value=[case['game']]);a.collect=Mock()
         self.assertEqual(a.run({a.mid(case['game']['id'])}),[]);a.collect.assert_not_called()
@@ -94,6 +114,19 @@ class Validation(unittest.TestCase):
             self.m['score']['periods']=periods;self.assertTrue(check_basketball(self.m))
 
 class Robots(unittest.TestCase):
+    def test_transient_transport_failure_has_one_polite_retry(self):
+        for error in (requests.Timeout(),requests.ConnectionError()):
+            p=Mock();p.get.side_effect=[error,response(200)]
+            self.assertEqual(Official(http=p).fetch('https://example.org/').status_code,200)
+            self.assertEqual(p.get.call_count,2)
+            self.assertTrue(all(c.kwargs['check_robots'] for c in p.get.call_args_list))
+    def test_retry_limit_and_security_failures(self):
+        for result,count in [(requests.Timeout(),2),(requests.exceptions.SSLError(),1),(response(401),1),(response(403),1),(response(429),1),(response(503,'<title>Just a moment'),1)]:
+            p=Mock()
+            if isinstance(result,Exception):p.get.side_effect=result
+            else:p.get.return_value=result
+            with self.assertRaises(Exception):Official(http=p).fetch('https://example.org/')
+            self.assertEqual(p.get.call_count,count)
     def test_404_means_no_published_rules(self):
         p=Polite(0,0);p.s.get=Mock(return_value=response(404));self.assertTrue(p.allowed('https://example.org/a'))
     def test_403_429_and_500_do_not_mean_permission(self):
