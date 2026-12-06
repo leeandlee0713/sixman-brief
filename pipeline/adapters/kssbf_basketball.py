@@ -54,9 +54,9 @@ class KSSBF:
             soup = self._soup({"ctchk": code, "bmode": "list", "tmchk": "A"})
             sel = soup.select_one("select[name=ctid]")
             opts = [(o.get("value"), o.get_text(strip=True)) for o in sel.select("option")] if sel else []
-            for ctid, name in opts:
-                if self.season in name:
-                    out.append({"ctchk": code, "ctid": ctid, "name": name})
+            picked = [(c, n) for c, n in opts if self.season in n] or opts[:1]   # names like "제63회 춘계…" carry no year
+            for ctid, name in picked:
+                out.append({"ctchk": code, "ctid": ctid, "name": name})
         return out
 
     def games(self, contest: dict) -> list[dict]:
@@ -69,7 +69,7 @@ class KSSBF:
                 view = tr.select_one("a[href*='gmid']")["href"]
                 pdf = tr.select_one("a[href*='recfile_download']")
                 m = re.search(r"(.+?)\s+(\d+)\s*:\s*(\d+)\s+(.+?)(?:\s+\d+)?$", tds[1]) if len(tds) > 1 else None
-                if not m:
+                if not m or not tds[0].startswith(self.season):
                     continue
                 games.append({"gmid": re.search(r"gmid=(\d+)", view).group(1), "date": tds[0], "round": tds[2] if len(tds) > 2 else None,
                               "home": m.group(1).strip(), "away": m.group(4).strip(), "hs": int(m.group(2)), "as": int(m.group(3)),
@@ -240,7 +240,11 @@ class KSSBF:
     # ---------- incremental run ----------
     def run(self, synced: set[str], max_games: int = 60, only_gmid: str | None = None) -> list[Match]:
         out = []
-        for c in self.contests():
+        contests = self.contests()
+        print(f"  tournaments {self.season}:", ", ".join(c["name"] for c in contests))
+        if only_gmid:   # the weekend league holds most games; look there first
+            contests.sort(key=lambda c: c["ctchk"] != "H")
+        for c in contests:
             for g in self.games(c):
                 mid = f"kssbf-{g['gmid']}"
                 if only_gmid and g["gmid"] != only_gmid:
