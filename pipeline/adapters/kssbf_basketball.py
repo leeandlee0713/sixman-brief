@@ -54,7 +54,7 @@ class KSSBF:
             soup = self._soup({"ctchk": code, "bmode": "list", "tmchk": "A"})
             sel = soup.select_one("select[name=ctid]")
             opts = [(o.get("value"), o.get_text(strip=True)) for o in sel.select("option")] if sel else []
-            picked = [(c, n) for c, n in opts if self.season in n] or opts[:1]   # names like "제63회 춘계…" carry no year
+            picked = [(c, n) for c, n in opts if self.season in n]   # tournament not held/listed this season → skip
             for ctid, name in picked:
                 out.append({"ctchk": code, "ctid": ctid, "name": name})
         return out
@@ -99,10 +99,22 @@ class KSSBF:
         """Return {"home": [lines], "away": [lines], "teams": [name, name], "periods": [[h,a]...]}"""
         with pdfplumber.open(path) as pdf:
             page = pdf.pages[0]
-            words = page.extract_words(keep_blank_chars=False, use_text_flow=False, x_tolerance=1.5)
-        if not words:
+            raw_lines = page.extract_text_lines(return_chars=True, strip=True)
+        if not raw_lines:
             raise ValueError("no text layer")
-        lines = self._lines(words)
+        lines = []
+        for rl in raw_lines:   # rebuild words (with x positions) from each line's characters
+            words, cur = [], None
+            for ch in rl["chars"]:
+                if ch["text"].isspace():
+                    cur = None; continue
+                if cur and ch["x0"] - cur["x1"] <= 1.2:
+                    cur["text"] += ch["text"]; cur["x1"] = ch["x1"]
+                else:
+                    cur = {"text": ch["text"], "x0": ch["x0"], "x1": ch["x1"], "top": ch["top"]}
+                    words.append(cur)
+            if words:
+                lines.append({"top": rl["top"], "words": words, "text": " ".join(w["text"] for w in words)})
         heads = [i for i, l in enumerate(lines) if "MIN" in l["text"].split() and "OR" in l["text"].split() and "DR" in l["text"].split()]
         if len(heads) != 2:
             raise ValueError(f"expected 2 team headers, found {len(heads)}")

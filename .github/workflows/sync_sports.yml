@@ -61,7 +61,7 @@ jobs:
         run: |
           git config user.name "sixman-bot"
           git config user.email "sixman-bot@users.noreply.github.com"
-          git add data pipeline/state pipeline/error_logs
+          git add -A -- data pipeline/state pipeline/error_logs
           if git diff --cached --quiet; then echo "no data change"; exit 0; fi
           git commit -m "sync: basketball $(date -u +%FT%RZ)"
           git push || (git pull --rebase && git push)

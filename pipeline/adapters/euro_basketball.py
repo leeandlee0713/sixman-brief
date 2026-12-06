@@ -61,7 +61,10 @@ class EuroLeagueAPI:
         return out
 
     def collect(self, game: dict) -> Match:
-        code, r = game["code"], game["row"]
+        code = game["code"]
+        rep = self.games_api.get_game_report(season=self.season, game_code=code).to_dict("records")
+        r = {**game["row"], **(rep[0] if rep else {})}     # game report carries clubs and final score
+        time.sleep(random.uniform(2.0, 3.0))
         df = self.box.get_players_boxscore_stats(self.season, code)
         recs = df.to_dict("records")
         home_code = r.get("local.club.code") or r.get("homeCode")
