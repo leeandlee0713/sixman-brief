@@ -19,8 +19,17 @@ const jobs = [
   ...S.EURO.map(e => ["eu_" + e.key, () => S.realgmLeague(e.id, e.slug)]),
 ];
 
+// KBL 기록실 API는 로그인 없는 서버 요청을 거절하고(401), RealGM은 데이터센터 접속을 막습니다(403).
+// 이 리그들은 브라우저에서 만든 스냅샷(data/kbl.json, data/eu_*.json)을 쓰고, 매시간 두드리지 않습니다.
+// TRY_BLOCKED=1 이면 다시 시도합니다(접근이 풀렸는지 확인할 때).
+const BLOCKED = new Set(["kbl", ...S.EURO.map(e => "eu_" + e.key)]);
 for (const [key, fn] of jobs) {
   if (!want(key)) continue;
+  if (BLOCKED.has(key) && process.env.TRY_BLOCKED !== "1") {
+    const prev = readJSON(D(key + ".json"), null);
+    status.sources[key] = { ok: !!prev, mode: "snapshot", at: prev?.updated || null, players: prev?.players?.length || 0, note: "브라우저 스냅샷" };
+    continue;
+  }
   const t0 = Date.now();
   try {
     const r = await fn();
