@@ -1,6 +1,6 @@
 """Publish validated matches and complete season aggregates from official sources."""
 from __future__ import annotations
-import json
+import json, re
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -148,6 +148,21 @@ class Publisher:
     def publish(self, matches: list[dict], domestic_reports=None) -> list[str]:
         reports=domestic_reports or {}
         touched=self.upsert(matches) if matches else {}
+        # Keep retained archives on the same public-listing provenance contract after an adapter update.
+        if reports:
+            from adapters.domestic import ADAPTERS
+            for league,report in reports.items():
+                archive=self.data / 'matches' / 'basketball' / league / (report['season']+'.json')
+                if not archive.exists():continue
+                payload=_load(archive,{})
+                source_page=ADAPTERS[league].list_page or ADAPTERS[league].page
+                for m in payload['matches']:
+                    m['source_page']=source_page
+                    if league=='eu_gbl':
+                        for p in m['players']:p['name']=re.sub(r'^#\d+\s*','',p['name']).strip()
+                if _dump(archive,payload):
+                    self.changed.append(self._rel(archive))
+                    touched[league]=payload['matches']
         for league in touched:
             allm=[]
             for f in (self.data / "matches" / "basketball" / league).glob("*.json"):

@@ -148,6 +148,14 @@ class Publishing(unittest.TestCase):
     def test_no_new_games_does_not_rewrite_aggregate(self):
         ids=[self.m['match_id']];self.pub().publish([self.m],self.report(ids));before=self.file.read_bytes()
         self.pub().publish([],self.report(ids));self.assertEqual(self.file.read_bytes(),before)
+    def test_retained_archive_listing_metadata_is_reconciled_without_refetch(self):
+        ids=[self.m['match_id']];self.pub().publish([self.m],self.report(ids))
+        archive=self.data/'matches'/'basketball'/self.league/'2026-27.json'
+        payload=json.loads(archive.read_text());original=copy.deepcopy(payload['matches'][0])
+        payload['matches'][0]['source_page']='https://example.org/old-box-score'
+        archive.write_text(json.dumps(payload))
+        self.pub().publish([],self.report(ids))
+        self.assertEqual(json.loads(archive.read_text())['matches'][0],original)
     def test_id_ledger_alone_cannot_publish_incomplete_archive(self):
         self.state.mkdir();(self.state/'synced_ids.json').write_text(json.dumps([self.m['match_id']]))
         self.pub().publish([],self.report([self.m['match_id']]))
