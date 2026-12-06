@@ -108,9 +108,8 @@ export async function ncaa() {
   return { teams: teams.filter(t => keep.has(t.id)), players, source: "ESPN" };
 }
 
-/* ───────────── RealGM (유럽 리그 · 유로리그 순위) ───────────── */
+/* ───────────── RealGM (기존 KBL 신상 보완 전용) ───────────── */
 const RG = "https://basketball.realgm.com";
-const RG_SEASON = BSEASON + 1; // RealGM labels 2026-27 as 2027
 async function rgPage(path) { const { text } = await getText(RG + path, { headers: { Referer: RG + "/" } }); return text; }
 const rgId = html => (String(html).match(/\/player\/[^"]*?\/(\d+)"/) || [])[1];
 export async function realgmBio(id, slug, players, keyOf) {
@@ -131,51 +130,6 @@ export async function realgmBio(id, slug, players, keyOf) {
   }
   return n;
 }
-async function rgStandings(id, slug) {
-  const html = await rgPage(`/international/league/${id}/${slug}/standings`);
-  const t = tables(html).find(t => t.head.includes("W") && t.head.includes("L") && t.head.includes("Team"));
-  if (!t) return [];
-  return t.rows.map(r => {
-    const href = r._html.match(/\/team\/(\d+)\/([^"]+)"/);
-    return { id: href ? href[1] : r.Team, name: r.Team, w: num(r.W), l: num(r.L), pf: num(r.PPG) * (num(r.W) + num(r.L)), pa: num(r.OPPG) * (num(r.W) + num(r.L)) };
-  });
-}
-export async function realgmLeague(id, slug) {
-  const players = [];
-  const abbr = new Map();
-  for (let page = 1; page <= 6; page++) {
-    const html = await rgPage(`/international/league/${id}/${slug}/stats/${RG_SEASON}/Totals/All/All/points/All/desc/${page}`);
-    const t = tables(html).find(t => t.head.includes("PTS") && t.head.includes("Player"));
-    if (!t || !t.rows.length) break;
-    for (const r of t.rows) {
-      const pid = rgId(r._html);
-      const team = r._html.match(/\/team\/(\d+)\/[^"]*"[^>]*title="([^"]*)"/) || r._html.match(/\/team\/(\d+)\//);
-      const tid = team ? team[1] : r.Team;
-      if (team?.[2]) abbr.set(tid, { name: team[2], short: r.Team });
-      const p = player({
-        id: "rg" + pid, n: r.Player, en: r.Player, t: tid, gp: num(r.GP), min: num(r.MIN), pts: num(r.PTS),
-        fgm: num(r.FGM), fga: num(r.FGA), tpm: num(r["3PM"]), tpa: num(r["3PA"]), ftm: num(r.FTM), fta: num(r.FTA),
-        orb: num(r.ORB), drb: num(r.DRB), reb: num(r.REB), ast: num(r.AST), stl: num(r.STL), blk: num(r.BLK), tov: num(r.TOV), pf: num(r.PF),
-      });
-      p.rg = pid;
-      if (pid && !players.some(x => x.id === p.id)) players.push(p);
-    }
-    if (t.rows.length < 100) break;
-    await sleep(700);
-  }
-  let teams = [];
-  try { teams = await rgStandings(id, slug); } catch (e) { log("standings", slug, e.message); }
-  for (const [tid, v] of abbr) {
-    const t = teams.find(t => t.id === tid);
-    if (t) t.short = v.short; else teams.push({ id: tid, name: v.name, short: v.short, w: null, l: null });
-  }
-  await sleep(500);
-  try { await realgmBio(id, slug, players, p => p.en); } catch (e) { log("bio", slug, e.message); }
-  for (const p of players) delete p.rg;
-  log(slug, players.length, "players", teams.length, "teams");
-  return { teams, players, source: "RealGM" };
-}
-
 /* ───────────── EuroLeague (공식 피드) ───────────── */
 export async function euroleague() {
   const code = "E" + BSEASON;

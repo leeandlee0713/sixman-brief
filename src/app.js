@@ -399,9 +399,12 @@ const teams = (db.teams[l] || []).slice().sort((a,b) => String(a.ko).localeCompa
 const cards = ["effg","pts","reb","ast","stl","blk"].map(k => `<section class="card"><div class="card-title"><h3>${esc(M[k].label)}</h3></div>${rankList(leaders(l,k,5),M[k].get,M[k].f)}</section>`).join("");
 const sub = C.eu ? `${C.nation} 1부 리그. 유럽리그 탭의 하위 리그입니다.` : l === "hs" ? "한국중고농구연맹 국내대회 남고부 경기 기록지의 숫자를 모아 만든 시즌 기록입니다. 전문가 유망주 보드를 함께 보여 줍니다." : l === "ucol" ? "KUSF 대학농구 U-리그 개인·팀 기록." : C.full;
 return `${head(C.eu ? "유럽리그 · " + C.name : C.full || C.name,sub,`${raw?.season || ""} 시즌 · 출처 ${raw?.source || "수집 대기"}`)}
-${raw?.snapshot ? `<p class="note">이 리그 기록은 공개 기록 사이트가 자동 수집 서버의 접속을 막고 있어, 브라우저에서 내려받은 ${esc(dateText(raw.updated))} 기준 스냅샷으로 보여 줍니다.</p>` : ""}
+${["eu_bsl","eu_lnb","eu_bbl"].includes(l) ? `<p class="note"><strong>자동 갱신 제외(스냅샷)</strong> · ${esc(dateText(raw?.updated))} 기준. ${esc((db.status?.sources?.[l]?.note || "공식 기록 자동 접근 불가").replace(/^자동 갱신 제외\(스냅샷\)\s*·\s*/,""))}</p>` : raw?.snapshot ? `<p class="note">${esc(dateText(raw.updated))} 기준 스냅샷 · 공식 종료 경기의 수집·검증이 완료되면 시즌 기록이 전환됩니다.</p>` : ""}
+${C.eu && db.status?.sources?.[l]?.mode && !["official","snapshot"].includes(db.status.sources[l].mode) ? `<p class="note">${esc(db.status.sources[l].note)} (${db.status.sources[l].validated || 0}/${db.status.sources[l].finished || 0}경기). 최근 경기에는 검증을 통과한 공식 기록을 표시합니다.</p>` : ""}
+${C.eu && raw?.note ? `<p class="note">${esc(raw.note)}</p>` : ""}
+${C.eu && raw?.sourcePage ? `<p class="note">출처: ${external(raw.sourcePage,"공식 경기 일정·결과")}</p>` : ""}
 ${C.eu || l === "eu" ? `<div class="section-head">${tabs("eu-league",EU.map(k => [k,LG[k].name]),l)}</div>` : ""}
-${!raw ? `<div class="notice">${esc(C.name)} 기록 파일이 아직 수집되지 않았습니다. 자동 수집은 매시간 다시 시도합니다.</div>` : ""}
+${!raw ? `<div class="notice">${esc(C.name)} 기록 파일이 아직 수집되지 않았습니다. 자동 수집은 ${C.eu ? "매일 03:43에" : "매시간"} 다시 시도합니다.</div>` : ""}
 ${raw ? leagueAverages(l) : ""}
 ${l === "hs" ? hsNotes() : ""}
 <section class="card section"><div class="card-title"><h2>순위</h2>${raw?.updated ? `<span class="pill">${esc(dateText(raw.updated))} 기준</span>` : ""}</div>${standingsTable(l)}</section>
@@ -429,12 +432,18 @@ const pros = r.prospects || [];
 return `${pros.length ? `<section class="card section"><div class="card-title"><h2>전문가 유망주 보드</h2><span class="pill">고3 기준</span></div><ol class="rank-list">${pros.map(x => { const p = x.pid && db.byId.get(x.pid); return `<li><span class="rank-number">${esc(x.rank)}</span>${logo(teamOf("hs",x.school))}<div class="rank-detail">${p ? playerLink(p) : `<span class="player-name">${esc(x.n)}</span>`}<small>${esc(x.school)} · ${esc(x.grade || "")} · ${esc(POSKO[posGroup(x.pos)] || x.pos || "")}${x.ht ? " · " + x.ht + "cm" : ""}</small><small class="muted">${esc(x.note)}</small></div></li>`; }).join("")}</ol>${r.prospectSource ? `<p class="small muted">출처: ${external(r.prospectSource.url,r.prospectSource.title)}</p>` : ""}</section>` : ""}
 ${r.note ? `<section class="card section"><div class="card-title"><h2>고교농구 기록 안내</h2></div><p>${esc(r.note)}</p>${r.sourcePage ? `<p class="small muted">출처: ${external(r.sourcePage,"한국중고농구연맹 국내대회 일정 및 결과")}</p>` : ""}</section>` : ""}`;
 }
+function euUpdateStatus(l) {
+if (!db.raw[l]) return "수집 대기";
+if (["eu_bsl","eu_lnb","eu_bbl"].includes(l)) return "자동 갱신 제외(스냅샷)";
+if (db.status?.sources?.[l]?.mode === "retained") return "이전 기록 유지";
+return db.raw[l]?.snapshot ? "공식 기록 수집 중" : "공식 기록 · 매일 갱신";
+}
 function renderEu() {
 const all = inLeague("eu");
-const rows = EU.map(l => { const ps = inLeague(l).filter(p => p.qual); const top = leaders(l,"effg",1)[0]; const lead = (db.teams[l] || []).filter(t => t.rank === 1)[0]; return `<tr><td class="left"><a class="text-link" href="${hashOf(l)}">${esc(LG[l].name)}</a><br><small class="muted">${esc(LG[l].nation)}</small></td><td class="num">${fmt((db.teams[l] || []).length)}</td><td class="num">${fmt(ps.length)}</td><td class="left">${lead ? teamLink(l,lead.id) + ` <small class="muted">${fmt(lead.w)}승 ${fmt(lead.l)}패</small>` : "—"}</td><td class="left">${top ? playerLink(top) + ` <small class="muted">${pg(top.effg)}</small>` : "—"}</td></tr>`; }).join("");
+const rows = EU.map(l => { const ps = inLeague(l).filter(p => p.qual); const top = leaders(l,"effg",1)[0]; const lead = (db.teams[l] || []).filter(t => t.rank === 1)[0]; return `<tr><td class="left"><a class="text-link" href="${hashOf(l)}">${esc(LG[l].name)}</a><br><small class="muted">${esc(LG[l].nation)}</small></td><td class="left">${esc(euUpdateStatus(l))}<br><small class="muted">${esc(dateText(db.raw[l]?.updated))} 기준</small></td><td class="num">${fmt((db.teams[l] || []).length)}</td><td class="num">${fmt(ps.length)}</td><td class="left">${lead ? teamLink(l,lead.id) + ` <small class="muted">${fmt(lead.w)}승 ${fmt(lead.l)}패</small>` : "—"}</td><td class="left">${top ? playerLink(top) + ` <small class="muted">${pg(top.effg)}</small>` : "—"}</td></tr>`; }).join("");
 return `${head("유럽리그","유럽 상위 10개 국내 리그를 한곳에 모았습니다. 하위 탭에서 리그별 순위와 기록을 봅니다.","유럽 국내 리그 통합")}
 <div class="section-head">${tabs("eu-league",EU.map(k => [k,LG[k].name]),"")}</div>
-<section class="card section"><div class="card-title"><h2>리그 한눈에 보기</h2></div><div class="table-wrap" tabindex="0"><table><thead><tr><th class="left">리그</th><th>팀</th><th>순위권 선수</th><th class="left">1위 팀</th><th class="left">공헌도 1위</th></tr></thead><tbody>${rows}</tbody></table></div>
+<section class="card section"><div class="card-title"><h2>리그 한눈에 보기</h2></div><div class="table-wrap" tabindex="0"><table><thead><tr><th class="left">리그</th><th class="left">갱신 상태</th><th>팀</th><th>순위권 선수</th><th class="left">1위 팀</th><th class="left">공헌도 1위</th></tr></thead><tbody>${rows}</tbody></table></div>
 ${note("10개 리그는 유럽 클럽 대항전 성적·선수 수준·예산 규모를 함께 고려해 골랐습니다: 스페인·튀르키예·그리스·이탈리아·프랑스·독일·아드리아틱(ABA)·리투아니아·이스라엘·VTB.")}</section>
 <div class="grid main-grid section"><section class="card"><div class="card-title"><h2>10개 리그 통합 공헌도 TOP10</h2></div>${rankList(leaders("eu","effg",10))}</section>
 <section class="card"><div class="card-title"><h2>통합 득점 TOP10</h2></div>${rankList(leaders("eu","pts",10),M.pts.get,M.pts.f)}</section></div>

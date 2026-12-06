@@ -1,0 +1,393 @@
+[
+  {
+    "league": "eu_lba",
+    "file": "lba.json",
+    "game": {
+      "id": 25435,
+      "date": "2026-12-05T19:30:00.000+01:00",
+      "home": "Umana Reyer Venezia",
+      "away": "Bertram Derthona Tortona",
+      "hs": 92,
+      "as": 73,
+      "url": "https://www.legabasket.it/"
+    },
+    "expectedPlayers": 20,
+    "expectedScore": {
+      "home": 92,
+      "away": 73,
+      "periods": []
+    },
+    "firstPlayer": {
+      "team": "home",
+      "name": "Giovanni DE NICOLAO",
+      "number": "5",
+      "starter": false,
+      "player_id": "1670",
+      "stats": {
+        "pts": 11,
+        "fg2m": 2,
+        "fg2a": 2,
+        "fg3m": 2,
+        "fg3a": 5,
+        "ftm": 1,
+        "fta": 2,
+        "oreb": 1,
+        "dreb": 2,
+        "reb": 3,
+        "ast": 3,
+        "stl": 2,
+        "blk": 0,
+        "tov": 1,
+        "pf": 1,
+        "min": 20.0
+      }
+    }
+  },
+  {
+    "league": "eu_vtb",
+    "file": "vtb.json",
+    "game": {
+      "id": 1081832,
+      "date": "2026-09-25T20:00:00+03:00",
+      "home": "Zenit",
+      "away": "Uralmash",
+      "hs": 92,
+      "as": 68,
+      "home_id": 2994,
+      "away_id": 1390,
+      "url": "https://org.infobasket.su/"
+    },
+    "expectedPlayers": 23,
+    "expectedScore": {
+      "home": 92,
+      "away": 68,
+      "periods": []
+    },
+    "firstPlayer": {
+      "team": "home",
+      "name": "Dmitry Kulagin",
+      "number": "8",
+      "starter": false,
+      "player_id": "10669",
+      "stats": {
+        "pts": 3,
+        "fg2m": 0,
+        "fg2a": 0,
+        "fg3m": 1,
+        "fg3a": 2,
+        "ftm": 0,
+        "fta": 0,
+        "oreb": 0,
+        "dreb": 1,
+        "reb": 1,
+        "ast": 3,
+        "stl": 0,
+        "blk": 1,
+        "tov": 0,
+        "pf": 2,
+        "min": 13.27
+      }
+    }
+  },
+  {
+    "league": "eu_acb",
+    "file": "acb.html",
+    "game": {
+      "id": 105455,
+      "url": "https://live.acb.com/partidos/real-madrid-vs-asisa-joventut-105455/estadisticas"
+    },
+    "expectedPlayers": 24,
+    "expectedScore": {
+      "home": 91,
+      "away": 88,
+      "periods": [
+        [
+          26,
+          13
+        ],
+        [
+          15,
+          26
+        ],
+        [
+          18,
+          23
+        ],
+        [
+          32,
+          26
+        ]
+      ]
+    },
+    "firstPlayer": {
+      "team": "home",
+      "name": "Jaime Pradilla",
+      "number": "4",
+      "starter": true,
+      "player_id": "20211129",
+      "stats": {
+        "pts": 11,
+        "fg2m": 2,
+        "fg2a": 3,
+        "fg3m": 2,
+        "fg3a": 3,
+        "ftm": 1,
+        "fta": 2,
+        "oreb": 2,
+        "dreb": 6,
+        "reb": 8,
+        "ast": 3,
+        "stl": 0,
+        "blk": 0,
+        "tov": 1,
+        "pf": 3,
+        "min": 28.18
+      }
+    }
+  },
+  {
+    "league": "eu_gbl",
+    "file": "gbl.html",
+    "game": {
+      "id": "578190A6",
+      "date": "2026-12-05T16:00:00+02:00",
+      "home": "ΠΑΟΚ",
+      "away": "ΠΡΟΜΗΘΕΑΣ ΠΑΤΡΑΣ ΒΙΚΟΣ COLA",
+      "hs": 101,
+      "as": 59,
+      "round": "09η Αγωνιστική",
+      "url": "https://www.esake.gr/el/action/EsakegameView?idgame=578190A6&mode=3"
+    },
+    "expectedPlayers": 22,
+    "expectedScore": {
+      "home": 101,
+      "away": 59,
+      "periods": [
+        [
+          21,
+          20
+        ],
+        [
+          24,
+          13
+        ],
+        [
+          27,
+          10
+        ],
+        [
+          29,
+          16
+        ]
+      ]
+    },
+    "firstPlayer": {
+      "team": "home",
+      "name": "GRAY RAIQUAN",
+      "number": "0",
+      "starter": null,
+      "player_id": "FD013EDA",
+      "stats": {
+        "pts": 13,
+        "reb": 3,
+        "dreb": 1,
+        "oreb": 2,
+        "ast": 5,
+        "blk": 0,
+        "pf": 1,
+        "stl": 1,
+        "tov": 1,
+        "min": 25.37,
+        "fg2m": 1,
+        "fg2a": 2,
+        "fg3m": 3,
+        "fg3a": 4,
+        "ftm": 2,
+        "fta": 2
+      }
+    }
+  },
+  {
+    "league": "eu_aba",
+    "file": "aba.html",
+    "game": {
+      "id": "15",
+      "date": "2026-10-02T18:30:00+02:00",
+      "home": "Borac Mozzart",
+      "away": "HKK Široki TT Kabeli",
+      "hs": 81,
+      "as": 87,
+      "url": "https://www.aba-liga.com/match/15/26/1/Boxscore/q1/1/home/borac-mozzart-hkk-siroki-tt-kabeli/"
+    },
+    "expectedPlayers": 18,
+    "expectedScore": {
+      "home": 81,
+      "away": 87,
+      "periods": [
+        [
+          13,
+          17
+        ],
+        [
+          18,
+          31
+        ],
+        [
+          28,
+          18
+        ],
+        [
+          22,
+          21
+        ]
+      ]
+    },
+    "firstPlayer": {
+      "team": "home",
+      "name": "Spear K.",
+      "number": "2",
+      "starter": false,
+      "player_id": "5648",
+      "stats": {
+        "pts": 21,
+        "fg2m": 4,
+        "fg2a": 6,
+        "fg3m": 0,
+        "fg3a": 1,
+        "ftm": 13,
+        "fta": 17,
+        "dreb": 2,
+        "oreb": 6,
+        "reb": 8,
+        "ast": 3,
+        "stl": 3,
+        "tov": 1,
+        "blk": 1,
+        "pf": 3,
+        "min": 27.48
+      }
+    }
+  },
+  {
+    "league": "eu_isr",
+    "file": "isr.html",
+    "game": {
+      "id": 26646,
+      "date": "2026-10-10T20:15:00+03:00",
+      "home": "Maccabi Tel-Aviv",
+      "away": "Hapoel Galil Elion",
+      "hs": 120,
+      "as": 93,
+      "url": "https://basket.co.il/game-zone.asp?GameId=26646"
+    },
+    "expectedPlayers": 22,
+    "expectedScore": {
+      "home": 120,
+      "away": 93,
+      "periods": [
+        [
+          41,
+          10
+        ],
+        [
+          29,
+          20
+        ],
+        [
+          32,
+          27
+        ],
+        [
+          18,
+          36
+        ]
+      ]
+    },
+    "firstPlayer": {
+      "team": "home",
+      "name": "ג'ימי קלארק",
+      "number": "2",
+      "starter": false,
+      "player_id": "25998",
+      "stats": {
+        "pts": 16,
+        "dreb": 0,
+        "oreb": 1,
+        "reb": 1,
+        "pf": 2,
+        "stl": 0,
+        "tov": 0,
+        "ast": 9,
+        "blk": 0,
+        "min": 18.0,
+        "fg2m": 2,
+        "fg2a": 4,
+        "fg3m": 4,
+        "fg3a": 7,
+        "ftm": 0,
+        "fta": 0
+      }
+    }
+  },
+  {
+    "league": "eu_lkl",
+    "file": "lkl.json",
+    "game": {
+      "id": 11635,
+      "date": "2026-12-05T19:00:00+02:00",
+      "home": "Juventus",
+      "away": "Lietkabelis",
+      "hs": 62,
+      "as": 77,
+      "url": "https://lkl.lt/api/livestream/boxscore/11635"
+    },
+    "expectedPlayers": 23,
+    "expectedScore": {
+      "home": 62,
+      "away": 77,
+      "periods": [
+        [
+          11,
+          25
+        ],
+        [
+          14,
+          18
+        ],
+        [
+          24,
+          13
+        ],
+        [
+          13,
+          21
+        ]
+      ]
+    },
+    "firstPlayer": {
+      "team": "home",
+      "name": "L. Beliauskas",
+      "number": "9",
+      "starter": true,
+      "player_id": "laurynas-beliauskas",
+      "stats": {
+        "pts": 11,
+        "oreb": 2,
+        "dreb": 2,
+        "reb": 4,
+        "ast": 3,
+        "stl": 1,
+        "blk": 0,
+        "tov": 1,
+        "pf": 2,
+        "min": 32.18,
+        "fg2m": 1,
+        "fg2a": 2,
+        "fg3m": 2,
+        "fg3a": 7,
+        "ftm": 3,
+        "fta": 5
+      }
+    }
+  }
+]

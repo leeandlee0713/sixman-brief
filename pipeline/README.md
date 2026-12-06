@@ -1,30 +1,44 @@
 # 농구 기록 동기화 파이프라인
 
-수집(어댑터) → 검증(core/validator) → 반영(publisher) 순서로 동작합니다. 매일 03:43(KST)에 `sync-basketball` 워크플로가 실행되고, 데이터가 바뀌면 커밋·푸시해 GitHub Pages가 자동 재배포됩니다.
+공식 기록 수집 → 경기별 검증 → JSON 반영. `sync-basketball`은 매일 **03:43 KST**에 실행합니다.
 
-| 소스 | 어댑터 | 방식 | 키 |
-|---|---|---|---|
-| 한국중고농구연맹(남고부) | `adapters/kssbf_basketball.py` | 대회 목록 HTML → 기록지 PDF(/tmp) → pdfplumber 단어 좌표 파싱 → **finally에서 즉시 삭제** | 없음 (읽기 실패 시 `GEMINI_API_KEY`로 Gemini 폴백) |
-| 유로리그·유로컵 | `adapters/euro_basketball.py` `EuroLeagueAPI` | `euroleague-api` 패키지 (공식 라이브 API) | 없음 |
-| 유럽 10개 국내 리그 | `adapters/euro_basketball.py` `APIBasketball` | API-Basketball REST, 일일 95회 한도·6시간 캐시 | `API_BASKETBALL_KEY` (없으면 목업만) |
-
-## 지키는 원칙
-- 기록지 PDF는 임시 폴더에서 숫자만 읽고 `try…finally`로 지웁니다. 워크플로 마지막에 PDF가 하나라도 남아 있으면 실패 처리합니다. 사이트·저장소에는 `recfile_download` 링크도 남기지 않고, 공식 대회 목록 페이지만 출처로 연결합니다.
-- 봇 차단(Cloudflare 등)이 걸린 사이트는 수집하지 않습니다. 유럽 리그는 공식·공개 API만 씁니다.
-- 모든 요청 사이 2~3초 랜덤 지연, robots.txt 확인(KSSBF는 robots.txt 없음), `state/synced_ids.json`으로 이미 반영한 경기는 건너뜁니다.
-- 로고·사진·기사 본문은 수집하지 않습니다. 경기 일시·대회·팀·선수·스코어·박스스코어 숫자만 저장합니다.
-- 선수 득점 합 ≠ 팀 점수, 쿼터 합 ≠ 최종 점수, 2×2점+3×3점+자유투 ≠ 득점, 성공 > 시도, 공격+수비 리바운드 ≠ 리바운드인 경기는 반영하지 않고 `error_logs/YYYY-MM.jsonl`에 소스·경기 ID·원인만 남깁니다.
+| 대상 | 코드 | 출처 |
+|---|---|---|
+| 한국중고농구연맹 남고부 | `adapters/kssbf_basketball.py` | 공식 기록지 PDF: 숫자 추출 후 finally에서 즉시 삭제 |
+| 유로리그·유로컵 | `adapters/euro_basketball.py` | 공식 라이브 API |
+| LBA·LKL·VTB | `adapters/domestic.py`의 LBA·LKL·VTB | 공식 JSON (VTB는 공식 통계 공급자 Infobasket) |
+| ACB·GBL·ABA·이스라엘 | 같은 파일의 ACB·GBL·ABA·Israel | 공식 HTML/서버 내장 JSON. 이스라엘 일정은 JSON |
+| BSL·LNB·BBL | 수집 대상에서 제외 | 기존 스냅샷 유지, 자동 갱신 제외 표시 |
 
 ## 실행
+
 ```bash
 pip install -r pipeline/requirements.txt
-cp pipeline/.env.example pipeline/.env      # 키 입력 (커밋 금지)
+python -m unittest discover -s pipeline/tests -v
+python pipeline/run_pipeline.py --source euro_domestic --max-games 1 --dry-run
+python pipeline/run_pipeline.py --source euro_domestic --max-games 100
+python pipeline/run_pipeline.py --source euro_domestic --leagues eu_lba,eu_vtb
 python pipeline/run_pipeline.py --source all
-python pipeline/run_pipeline.py --source kssbf --gmid 10627      # 한 경기만
-python pipeline/run_pipeline.py --source euroleague --el-game 1
-python pipeline/run_pipeline.py --source api_basketball --mock   # 목업 → pipeline/out_mock/
 ```
-KSSBF는 2026년 12월 현재 해외(GitHub 미국 서버)에서도 접속됩니다. 해외 접속이 막히면 국내 PC에서 위 명령을 실행한 뒤 `git add data pipeline/state pipeline/error_logs && git commit && git push` 하면 같은 결과가 사이트에 반영됩니다.
 
-## API 키 등록 (GitHub)
-저장소 Settings → Secrets and variables → Actions → New repository secret: `API_BASKETBALL_KEY`, `GEMINI_API_KEY`.
+`--dry-run`은 실데이터를 수집·검증하되 사이트 파일과 수집 완료 ID는 변경하지 않습니다. 실행 요약 및 오류 로그는 남깁니다. 한 리그의 실패는 다른 리그의 정상 수집을 중단하지 않습니다. 검증 오류·차단이 있으면 종료 코드는 1이며, 워크플로는 정상 기록을 커밋한 뒤 실패를 표시합니다.
+
+## 운영 규칙
+
+- 키 없는 공식 출처만 이용합니다. 고교 PDF 해석의 선택적 Gemini 폴백만 `GEMINI_API_KEY`를 사용합니다.
+- 유럽 국내 리그의 모든 네트워크 요청 간 2~3초 지연. robots.txt 확인 후 요청하며 리디렉션 목적지도 확인합니다. robots 404/410은 규칙 파일 없음, 401/403/429/5xx·통신 실패는 수집 보류입니다. 차단·인증·챌린지를 우회하지 않습니다.
+- 502/503/504는 챌린지가 아닌 경우에만 한 번 지연 재시도합니다. 같은 출처에서 3회 연속 실패하면 해당 리그의 남은 요청을 중단합니다. 완료 ID는 다시 수집하지 않습니다. `--max-games`는 리그별 **시도 횟수** 제한입니다.
+- 공식 시즌 식별자는 현재 **2026-27**로 고정 검증되어 있습니다. 다음 시즌에는 식별자와 스키마를 재확인해야 합니다. 지원하지 않는 시즌으로 자동 전환하지 않습니다.
+- LKL의 KMT, 이스라엘 위너컵·슈퍼컵을 제외합니다. 종료 여부·시즌·경기 ID를 검증합니다. 이스라엘의 `isLive`는 종료 경기에서도 1이므로 당일 경기를 보류하고, 그리스도 당일 경기를 보류합니다. 두 출처 모두 4쿼터 이상과 팀 출전시간 합계(정규시간 200분, 연장당 25분)를 확인합니다.
+- 선수 득점 합=팀 점수, 2×2점+3×3점+자유투=득점, 성공≤시도, 공격+수비 리바운드=총 리바운드, 쿼터합=최종 점수를 검사합니다. 음수·비정수 횟수·중복 선수·점수 누락도 거절합니다. 제공되지 않는 쿼터는 빈 목록이며 만들지 않습니다.
+- 미출전 선수를 GP에서 제외합니다. 한 경기라도 특정 항목이 누락되면 시즌 해당 합계를 미상으로 표시합니다.
+- 경기·시즌을 분리해 저장합니다. 수집 도중 스냅샷을 부분 시즌 합계로 교체하지 않습니다. 발견한 종료 경기 전체의 검증이 완료되어야 시즌 집계를 교체합니다. 실패하면 이전 집계를 유지합니다.
+- 이미지·로고·기사 본문을 저장하지 않습니다. 회귀 테스트에는 공식 응답에서 추린 경기·선수·숫자만 포함합니다. PDF 원본은 저장소·사이트에 남기지 않습니다.
+
+검증된 경기: `data/matches/basketball/eu_*/2026-27.json`
+최근 경기: `data/games/eu_*.json`
+시즌 집계: `data/eu_*.json`
+수집 상태: `data/status.json`, `pipeline/state/synced_ids.json`
+오류: `pipeline/error_logs/YYYY-MM.jsonl` (소스·경기 ID·원인만)
+
+자동 커밋 뒤에는 Pages 빌드를 명시적으로 요청한다. `GITHUB_TOKEN`으로 푸시한 커밋만으로는 Pages 빌드가 시작되지 않기 때문이다. `pages: write`는 이 저장소의 기존 사이트 빌드 요청에만 사용하며 별도 키나 외부 서비스는 필요하지 않다. 검증 브랜치와 `--dry-run`에서는 배포하지 않는다.

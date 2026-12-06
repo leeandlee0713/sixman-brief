@@ -1,81 +1,63 @@
-"""Basketball sync pipeline: collect → validate → publish.
-
-  python run_pipeline.py --source all
-  python run_pipeline.py --source kssbf --gmid 10627        # one game (end-to-end test)
-  python run_pipeline.py --source euro_basketball --mock    # API-Basketball fixtures, writes to out_mock/
-"""
+"""Collect official basketball facts, validate them, then publish incrementally."""
 from __future__ import annotations
 import argparse, json, os, sys
 from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent))
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-
-def load_env(path: Path):
-    """Minimal .env loader (KEY=value lines). Real environment variables win."""
-    if not path.exists():
-        return
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            k, v = line.split("=", 1)
-            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
-
-
-load_env(Path(__file__).resolve().parent / ".env")
-from core.validator import validate          # noqa: E402
-from publisher import Publisher              # noqa: E402
-
+def load_env(path):
+    if not path.exists():return
+    for line in path.read_text(encoding='utf-8').splitlines():
+        line=line.strip()
+        if line and not line.startswith('#') and '=' in line:
+            k,v=line.split('=',1);os.environ.setdefault(k.strip(),v.strip().strip('"').strip("'"))
+load_env(Path(__file__).with_name('.env'))
+from core.http import Polite
+from core.validator import validate, log_error
+from publisher import Publisher
+from adapters.domestic import ADAPTERS,SEASON
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--source", choices=["all", "kssbf", "euro_basketball", "euroleague", "api_basketball"], default="all")
-    ap.add_argument("--max-games", type=int, default=60)
-    ap.add_argument("--gmid", help="KSSBF game id to sync (test)")
-    ap.add_argument("--el-game", type=int, help="EuroLeague game code to sync (test)")
-    ap.add_argument("--season", default=None)
-    ap.add_argument("--mock", action="store_true", help="API-Basketball from fixtures; output to out_mock/")
-    a = ap.parse_args()
-
-    if a.mock:
-        os.environ["PIPELINE_MOCK"] = "1"
-    pub = Publisher(mock=a.mock)
-    collected, ok = [], []
-    want = lambda s: a.source in ("all", s) or (a.source == "euro_basketball" and s in ("euroleague", "api_basketball"))
-
-    if want("kssbf") and not a.mock:
+    ap=argparse.ArgumentParser()
+    ap.add_argument('--source',choices=['all','kssbf','euro_basketball','euroleague','euro_domestic'],default='all')
+    ap.add_argument('--max-games',type=int,default=80)
+    ap.add_argument('--gmid');ap.add_argument('--el-game',type=int)
+    ap.add_argument('--season');ap.add_argument('--leagues',help='Comma-separated eu_* domestic keys')
+    ap.add_argument('--dry-run',action='store_true',help='Validate without changing site data or synced IDs')
+    a=ap.parse_args()
+    if a.max_games<1:ap.error('--max-games must be positive')
+    leagues=a.leagues.split(',') if a.leagues else list(ADAPTERS)
+    if any(k not in ADAPTERS for k in leagues):ap.error('unsupported domestic league')
+    pub=Publisher();collected=[];reports={}
+    want=lambda s:a.source in ('all',s) or (a.source=='euro_basketball' and s in ('euroleague','euro_domestic'))
+    if want('kssbf'):
         from adapters.kssbf_basketball import KSSBF
-        print("▶ KSSBF")
-        collected += KSSBF(season=a.season).run(pub.synced, max_games=a.max_games, only_gmid=a.gmid)
-    if want("euroleague") and not a.mock:
+        try:collected+=KSSBF(season=a.season).run(pub.synced,max_games=a.max_games,only_gmid=a.gmid)
+        except Exception as e:log_error('kssbf','schedule',str(e)[:250])
+    if want('euroleague'):
         from adapters.euro_basketball import EuroLeagueAPI
-        for comp in ("E", "U"):
-            print("▶ EuroLeague" if comp == "E" else "▶ EuroCup")
-            api = EuroLeagueAPI(comp)
-            if a.el_game:
-                if comp == "E":
-                    g = next(g for g in api.played_games() if g["code"] == a.el_game)
-                    collected.append(api.collect(g))
-                continue
-            collected += api.run(pub.synced, max_games=a.max_games)
-    if want("api_basketball"):
-        from adapters.euro_basketball import APIBasketball
-        ab = APIBasketball(mock=a.mock or None)
-        print("▶ API-Basketball", "(mock fixtures)" if ab.mock else "")
-        if ab.mock and not a.mock:
-            print("  no API_BASKETBALL_KEY → skipped on the live run (use --mock to test the mapping)")
-        else:
-            collected += ab.run(pub.synced, max_games=a.max_games)
-
+        for comp in ('E','U'):
+            try:
+                api=EuroLeagueAPI(comp,season=int((a.season or SEASON)[:4]))
+                if a.el_game:
+                    if comp=='E':collected.append(api.collect(next(g for g in api.played_games() if g['code']==a.el_game)))
+                else:collected+=api.run(pub.synced,max_games=a.max_games)
+            except Exception as e:log_error('euroleague' if comp=='E' else 'eurocup','schedule',str(e)[:250])
+    if want('euro_domestic'):
+        http=Polite()
+        for league in leagues:
+            adapter=ADAPTERS[league](season=a.season or SEASON,http=http)
+            collected+=adapter.run(pub.synced,max_games=a.max_games)
+            reports[league]=adapter.report
+    ok=[]
     for m in collected:
-        d = m.to_dict()
-        if validate(d):
-            ok.append(d)
-    changed = pub.publish(ok)
-    summary = {"collected": len(collected), "validated": len(ok), "rejected": len(collected) - len(ok), "changed": changed}
-    print("\n" + json.dumps(summary, ensure_ascii=False, indent=1))
-    Path(__file__).with_name("last_run.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1))
-
-
-if __name__ == "__main__":
-    main()
+        d=m.to_dict()
+        if validate(d):ok.append(d)
+        elif d['league'] in reports:reports[d['league']]['errors']+=1
+    changed=[] if a.dry_run else pub.publish(ok,domestic_reports=reports)
+    summary={'dryRun':a.dry_run,'collected':len(collected),'validated':len(ok),'rejected':len(collected)-len(ok),
+             'changed':changed,'leagues':{k:{x:y for x,y in v.items() if x not in ('matchIds','teamNames')} for k,v in reports.items()}}
+    print(json.dumps(summary,ensure_ascii=False,indent=1),flush=True)
+    Path(__file__).with_name('last_run.json').write_text(json.dumps(summary,ensure_ascii=False,indent=1))
+    # A partial source failure is visible as a failing run, while valid other leagues are retained.
+    return 1 if summary['rejected'] or any(not r['ok'] or r['errors'] for r in reports.values()) else 0
+if __name__=='__main__':sys.exit(main())

@@ -13,3 +13,15 @@
 {"at": "2026-12-06T05:52:26+00:00", "source": "kssbf", "match_id": "kssbf-10870", "reason": "pdfplumber parse error: list index out of range"}
 {"at": "2026-12-06T06:24:43+00:00", "source": "kssbf", "match_id": "kssbf-10221", "reason": "pdfplumber: away player points 68 != team score 0; away period sum != final score"}
 {"at": "2026-12-06T06:24:54+00:00", "source": "kssbf", "match_id": "kssbf-10432", "reason": "pdfplumber: away player points 96 != team score 93; away period sum != final score"}
+{"at": "2026-12-06T08:24:36+00:00", "source": "lba", "match_id": "lba-2026-27-25603", "reason": "ReadTimeout: HTTPSConnectionPool(host='www.legabasket.it', port=443): Read timed out. (read timeout=40)"}
+{"at": "2026-12-06T08:25:29+00:00", "source": "lkl", "match_id": "lkl-2026-27-11631", "reason": "ValueError: LKL periods incomplete"}
+{"at": "2026-12-06T08:42:39+00:00", "source": "aba", "match_id": "aba-2026-27-88", "reason": "ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"}
+{"at": "2026-12-06T08:43:34+00:00", "source": "aba", "match_id": "aba-2026-27-66", "reason": "ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"}
+{"at": "2026-12-06T08:43:39+00:00", "source": "aba", "match_id": "aba-2026-27-62", "reason": "ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"}
+{"at": "2026-12-06T08:43:52+00:00", "source": "aba", "match_id": "aba-2026-27-58", "reason": "ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"}
+{"at": "2026-12-06T08:44:02+00:00", "source": "aba", "match_id": "aba-2026-27-60", "reason": "ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"}
+{"at": "2026-12-06T08:44:07+00:00", "source": "aba", "match_id": "aba-2026-27-52", "reason": "ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"}
+{"at": "2026-12-06T08:44:21+00:00", "source": "aba", "match_id": "aba-2026-27-41", "reason": "ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"}
+{"at": "2026-12-06T08:45:04+00:00", "source": "aba", "match_id": "aba-2026-27-34", "reason": "ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"}
+{"at": "2026-12-06T08:45:20+00:00", "source": "aba", "match_id": "aba-2026-27-22", "reason": "ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"}
+{"at": "2026-12-06T08:45:51+00:00", "source": "aba", "match_id": "aba-2026-27-15", "reason": "ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"}
