@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import Mock,patch
 import requests
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from adapters.domestic import ADAPTERS,ABA,Israel,LBA,Official
+from adapters.domestic import ADAPTERS,ABA,Israel,LBA,GBL,Official
 from bs4 import BeautifulSoup
 from core.validator import check_basketball
 from core.http import Polite
@@ -48,6 +48,12 @@ class OfficialParsers(unittest.TestCase):
         self.assertEqual([x['id'] for x in games],[26646])
     def test_unknown_season_fails_closed(self):
         with self.assertRaises(ValueError):LBA(season='2027-28')
+    def test_gbl_partial_game_minutes_are_rejected(self):
+        case=next(c for c in CASES if c['league']=='eu_gbl')
+        soup=BeautifulSoup((FIX/case['file']).read_text(),'html.parser')
+        for row in soup.select('table.table-sorter tr'):
+            if row.select_one('a[href*="idplayer="]'):row.find_all('td',recursive=False)[15].string='00:00:01'
+        with self.assertRaisesRegex(ValueError,'incomplete playing time'):GBL().parse(case['game'],soup)
     def test_completed_ids_are_not_requested_again(self):
         case=CASES[0];a=LBA();a.schedule=Mock(return_value=[case['game']]);a.collect=Mock()
         self.assertEqual(a.run({a.mid(case['game']['id'])}),[]);a.collect.assert_not_called()
@@ -62,6 +68,11 @@ class OfficialParsers(unittest.TestCase):
         a.collect=Mock(side_effect=PermissionError('blocked'))
         with patch('adapters.domestic.log_error'):a.run(set())
         self.assertEqual(a.collect.call_count,1);self.assertFalse(a.report['ok'])
+    def test_repeated_failure_stops_requests_to_unavailable_source(self):
+        a=LBA();g=CASES[0]['game'];a.schedule=Mock(return_value=[dict(g,id=i) for i in range(10)])
+        a.collect=Mock(side_effect=requests.Timeout('unavailable'))
+        with patch('adapters.domestic.log_error'):a.run(set())
+        self.assertEqual(a.collect.call_count,3);self.assertFalse(a.report['ok'])
 
 class Validation(unittest.TestCase):
     def setUp(self):self.m=parse(CASES[0]).to_dict()

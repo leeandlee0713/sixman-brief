@@ -88,16 +88,25 @@ class Official:
                     raise ValueError('schedule season/date mismatch')
             self.report.update(finished=len(games),matchIds=[self.mid(g['id']) for g in games],ok=True)
             if not games: raise ValueError('no finished league games discovered')
+            consecutive_errors=0
             for g in games:
                 if self.mid(g['id']) in synced: continue
                 if self.report['attempted']>=max_games: break
                 self.report['attempted']+=1
-                try: out.append(self.collect(g))
+                try:
+                    out.append(self.collect(g))
+                    consecutive_errors=0
                 except Exception as e:
                     self.report['errors']+=1
+                    consecutive_errors+=1
                     log_error(self.key,self.mid(g['id']),f'{type(e).__name__}: {e}'[:250])
+                    print(self.key,self.mid(g['id']),f'{type(e).__name__}: {e}'[:250],flush=True)
                     if isinstance(e,PermissionError) or (isinstance(e,requests.HTTPError) and e.response.status_code in (401,403,429)):
                         self.report['ok']=False; break
+                    if consecutive_errors>=3:
+                        self.report['ok']=False; break
+                if self.report['attempted']%10==0:
+                    print(self.key,'progress',self.report['attempted'],'errors',self.report['errors'],flush=True)
         except Exception as e:
             self.report.update(ok=False,errors=self.report['errors']+1)
             log_error(self.key,'schedule',f'{type(e).__name__}: {e}'[:250])
@@ -284,7 +293,7 @@ class Israel(Official):
         rows=qs[0].select('tr');h=[integer(txt(c)) for c in rows[1].select('td')[1:]];a=[integer(txt(c)) for c in rows[2].select('td')[1:]]
         if len(h)!=len(a) or len(h)<4:raise ValueError('Israel incomplete periods')
         for side in ('home','away'):
-            if sum(p.stats['min'] or 0 for p in players if p.team==side)<190+25*max(0,len(h)-4):
+            if sum(p.stats['min'] or 0 for p in players if p.team==side)<199.8+25*max(0,len(h)-4):
                 raise ValueError('Israel game has incomplete playing time')
         return self.make(g,players,list(map(list,zip(h,a))))
 
@@ -313,7 +322,10 @@ class GBL(Official):
             m=re.search(r'(\d{1,2})\s+(\S+)\s*-?\s*(\d{2}:\d{2})',txt(row.select_one('.esake-program-game-info')))
             if not m:raise ValueError('GBL date missing')
             month=self.months[m[2]];year=2026 if month>=7 else 2027
-            out.append(dict(id=parse_qs(urlparse(a['href']).query)['idgame'][0],date=local_date(f'{year}-{month:02}-{int(m[1]):02}',m[3],'%Y-%m-%d','Europe/Athens'),
+            date=local_date(f'{year}-{month:02}-{int(m[1]):02}',m[3],'%Y-%m-%d','Europe/Athens')
+            # This HTML has no explicit final-state field. Batch past local dates only.
+            if datetime.fromisoformat(date).date()>=datetime.now(ZoneInfo('Europe/Athens')).date():continue
+            out.append(dict(id=parse_qs(urlparse(a['href']).query)['idgame'][0],date=date,
                             home=txt(cells[0]),away=txt(cells[2]),hs=hs,**{'as':away},round=txt(row.select_one('h5')),url=urljoin(self.page,a['href'])))
         return out
     def collect(self,g):return self.parse(g,self.soup(g['url']))
@@ -331,8 +343,13 @@ class GBL(Official):
                 if not st['min'] and not st['pts']:continue
                 for pre,i in [('fg2',2),('fg3',3),('ft',4)]:st[pre+'m'],st[pre+'a']=pair(txt(c[i]))
                 number=re.match(r'#(\d+)',txt(c[0]))
-                players.append(PlayerLine(side,txt(a),number[1] if number else None,None,parse_qs(urlparse(a['href']).query)['idplayer'][0],st))
+                name=re.sub(r'^#\d+\s*','',txt(a)).strip()
+                players.append(PlayerLine(side,name,number[1] if number else None,None,parse_qs(urlparse(a['href']).query)['idplayer'][0],st))
         periods=[[integer(txt(r.select('td')[0])),integer(txt(r.select('td')[2]))] for r in s.select('table.esake-program-game-half-scores tr')]
+        if len(periods)<4:raise ValueError('GBL incomplete periods')
+        for side in ('home','away'):
+            if sum(p.stats['min'] or 0 for p in players if p.team==side)<199.8+25*max(0,len(periods)-4):
+                raise ValueError('GBL game has incomplete playing time')
         return self.make(g,players,periods)
 
 class ACB(Official):
