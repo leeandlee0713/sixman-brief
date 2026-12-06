@@ -25,6 +25,15 @@ DOMESTIC = {
 }
 
 
+def _name(raw: str) -> str:
+    """'MOTLEY, JOHNATHAN' → 'Johnathan Motley'"""
+    raw = str(raw or "").strip()
+    if "," in raw:
+        last, first = [x.strip() for x in raw.split(",", 1)]
+        raw = f"{first} {last}"
+    return " ".join(w.capitalize() if w.isupper() else w for w in raw.split())
+
+
 def _sleep():
     time.sleep(random.uniform(2.0, 3.0))
 
@@ -84,7 +93,7 @@ class EuroLeagueAPI:
                   "tov": _i(x.get("Turnovers")), "pf": _i(x.get("FoulsCommited"))}
             if not st["min"] and not st["pts"]:
                 continue
-            players.append(PlayerLine(team=side, name=str(x.get("Player", "")).strip(), number=str(x.get("Dorsal") or "") or None,
+            players.append(PlayerLine(team=side, name=_name(x.get("Player")), number=str(x.get("Dorsal") or "") or None,
                                       starter=bool(x.get("IsStarter")) if x.get("IsStarter") is not None else None,
                                       player_id=pid.lstrip("P"), stats=st))
         return Match(sport="basketball", source=self.source, league=self.league, season=f"{self.season}-{str(self.season + 1)[2:]}",
