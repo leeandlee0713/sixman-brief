@@ -1,0 +1,37 @@
+name: explore-sources
+on:
+  workflow_dispatch:
+    inputs:
+      which:
+        description: "kssbf | euroleague | football | all"
+        required: false
+        default: "all"
+jobs:
+  explore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: pipeline/explore
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: KSSBF (robots, list HTML, one PDF → deleted)
+        if: ${{ github.event.inputs.which == 'all' || github.event.inputs.which == 'kssbf' }}
+        run: python explore_kssbf.py
+        continue-on-error: true
+      - name: EuroLeague / EuroCup (euroleague-api)
+        if: ${{ github.event.inputs.which == 'all' || github.event.inputs.which == 'euroleague' }}
+        run: python explore_euroleague.py
+        continue-on-error: true
+      - name: football-data.org
+        if: ${{ github.event.inputs.which == 'all' || github.event.inputs.which == 'football' }}
+        run: python explore_football_data.py
+        continue-on-error: true
+        env:
+          FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
+      - name: Confirm no PDF left in the workspace
+        run: test -z "$(find . /tmp -name '*.pdf' 2>/dev/null)" && echo "no PDF files anywhere"
