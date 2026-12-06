@@ -20,7 +20,7 @@ class PlayerLine:
 @dataclass
 class Match:
     sport: Literal["basketball"]
-    source: str                 # kssbf | euroleague | eurocup | api_basketball
+    source: str                 # kssbf | euroleague | eurocup | lba | lkl | vtb | acb | gbl | aba | isr
     league: str                 # site league key: hs | el | ec | eu_acb ...
     season: str                 # "2026" (KSSBF) or "2026-27"
     match_id: str               # globally unique: "<source>-<id>"

@@ -869,7 +869,9 @@ const teams = (db.teams[l] || []).slice().sort((a,b) => String(a.ko).localeCompa
 const cards = ["effg","pts","reb","ast","stl","blk"].map(k => `<section class="card"><div class="card-title"><h3>${esc(M[k].label)}</h3></div>${rankList(leaders(l,k,5),M[k].get,M[k].f)}</section>`).join("");
 const sub = C.eu ? `${C.nation} 1부 리그. 유럽리그 탭의 하위 리그입니다.` : l === "hs" ? "한국중고농구연맹 국내대회 남고부 경기 기록지의 숫자를 모아 만든 시즌 기록입니다. 전문가 유망주 보드를 함께 보여 줍니다." : l === "ucol" ? "KUSF 대학농구 U-리그 개인·팀 기록." : C.full;
 return `${head(C.eu ? "유럽리그 · " + C.name : C.full || C.name,sub,`${raw?.season || ""} 시즌 · 출처 ${raw?.source || "수집 대기"}`)}
-${raw?.snapshot ? `<p class="note">이 리그 기록은 공개 기록 사이트가 자동 수집 서버의 접속을 막고 있어, 브라우저에서 내려받은 ${esc(dateText(raw.updated))} 기준 스냅샷으로 보여 줍니다.</p>` : ""}
+${["eu_bsl","eu_lnb","eu_bbl"].includes(l) ? `<p class="note"><strong>자동 갱신 제외(스냅샷)</strong> · ${esc(dateText(raw?.updated))} 기준. ${esc(db.status?.sources?.[l]?.note || "공식 기록 자동 접근 불가")}</p>` : raw?.snapshot ? `<p class="note">${esc(dateText(raw.updated))} 기준 스냅샷 · 공식 종료 경기의 수집·검증이 완료되면 시즌 기록이 전환됩니다.</p>` : ""}
+${C.eu && db.status?.sources?.[l]?.mode && !["official","snapshot"].includes(db.status.sources[l].mode) ? `<p class="note">${esc(db.status.sources[l].note)} (${db.status.sources[l].validated || 0}/${db.status.sources[l].finished || 0}경기). 최근 경기에는 검증을 통과한 공식 기록을 표시합니다.</p>` : ""}
+${C.eu && raw?.note ? `<p class="note">${esc(raw.note)}</p>` : ""}
 ${C.eu || l === "eu" ? `<div class="section-head">${tabs("eu-league",EU.map(k => [k,LG[k].name]),l)}</div>` : ""}
 ${!raw ? `<div class="notice">${esc(C.name)} 기록 파일이 아직 수집되지 않았습니다. 자동 수집은 매시간 다시 시도합니다.</div>` : ""}
 ${raw ? leagueAverages(l) : ""}

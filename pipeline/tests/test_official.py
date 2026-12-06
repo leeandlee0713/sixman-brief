@@ -1,0 +1,131 @@
+"""Regression tests from seven real official box scores; no network required."""
+import copy,json,sys,tempfile,unittest
+from pathlib import Path
+from unittest.mock import Mock,patch
+import requests
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from adapters.domestic import ADAPTERS,ABA,Israel,LBA,Official
+from bs4 import BeautifulSoup
+from core.validator import check_basketball
+from core.http import Polite
+from publisher import Publisher
+
+FIX=Path(__file__).parent/'fixtures'/'official'
+CASES=json.loads((FIX/'cases.json').read_text())
+def parse(case):
+    raw=(FIX/case['file']).read_text()
+    return ADAPTERS[case['league']]().parse(case['game'],BeautifulSoup(raw,'html.parser') if case['file'].endswith('.html') else json.loads(raw))
+
+def response(code,text=''):
+    r=requests.Response();r.status_code=code;r._content=text.encode();r.encoding='utf-8';return r
+
+class OfficialParsers(unittest.TestCase):
+    def test_seven_real_final_games(self):
+        for case in CASES:
+            with self.subTest(league=case['league']):
+                d=parse(case).to_dict()
+                self.assertEqual(check_basketball(d),[])
+                self.assertEqual(len(d['players']),case['expectedPlayers'])
+                self.assertEqual(d['score'],case['expectedScore'])
+                self.assertEqual(d['players'][0],case['firstPlayer'])
+                self.assertTrue(all(p['stats']['min']>0 for p in d['players']))
+    def test_lba_filter_labels_are_not_period_scores(self):
+        case=next(c for c in CASES if c['league']=='eu_lba')
+        self.assertEqual(parse(case).score['periods'],[])
+    def test_aba_requires_final_marker(self):
+        case=next(c for c in CASES if c['league']=='eu_aba')
+        with self.assertRaises(ValueError):
+            ABA().parse(case['game'],BeautifulSoup((FIX/case['file']).read_text().replace('game finished',''),'html.parser'))
+    def test_israel_cups_and_same_day_games_are_excluded(self):
+        cal=json.loads((FIX/'isr_calendar.json').read_text())
+        r=Mock();r.json.return_value=cal
+        a=Israel();a.fetch=Mock(return_value=r)
+        games=a.schedule()
+        self.assertEqual([x['id'] for x in games],[26646])
+    def test_unknown_season_fails_closed(self):
+        with self.assertRaises(ValueError):LBA(season='2027-28')
+    def test_completed_ids_are_not_requested_again(self):
+        case=CASES[0];a=LBA();a.schedule=Mock(return_value=[case['game']]);a.collect=Mock()
+        self.assertEqual(a.run({a.mid(case['game']['id'])}),[]);a.collect.assert_not_called()
+    def test_attempt_limit_counts_failures(self):
+        a=LBA();g=CASES[0]['game'];a.schedule=Mock(return_value=[dict(g,id=i) for i in range(4)])
+        a.collect=Mock(side_effect=ValueError('invalid box score'))
+        with patch('adapters.domestic.log_error'):
+            self.assertEqual(a.run(set(),max_games=2),[])
+        self.assertEqual(a.collect.call_count,2)
+    def test_access_block_stops_source(self):
+        a=LBA();g=CASES[0]['game'];a.schedule=Mock(return_value=[dict(g,id=i) for i in range(4)])
+        a.collect=Mock(side_effect=PermissionError('blocked'))
+        with patch('adapters.domestic.log_error'):a.run(set())
+        self.assertEqual(a.collect.call_count,1);self.assertFalse(a.report['ok'])
+
+class Validation(unittest.TestCase):
+    def setUp(self):self.m=parse(CASES[0]).to_dict()
+    def test_point_sum_mismatch(self):
+        self.m['score']['home']+=1;self.assertTrue(check_basketball(self.m))
+    def test_shooting_mapping_mismatch(self):
+        self.m['players'][0]['stats']['fg2m']+=1;self.assertTrue(check_basketball(self.m))
+    def test_negative_or_nonfinite_stat(self):
+        for value in (-1,float('nan'),1.5):
+            with self.subTest(value=value):
+                m=copy.deepcopy(self.m);m['players'][0]['stats']['reb']=value
+                self.assertTrue(check_basketball(m))
+    def test_missing_points_are_not_zero(self):
+        self.m['players'][0]['stats']['pts']=None;self.assertTrue(check_basketball(self.m))
+    def test_duplicate_players(self):
+        self.m['players'].append(self.m['players'][0]);self.assertTrue(check_basketball(self.m))
+    def test_malformed_periods(self):
+        for periods in ([[10,20]],[[1,2,3]],[[None,1]]):
+            self.m['score']['periods']=periods;self.assertTrue(check_basketball(self.m))
+
+class Robots(unittest.TestCase):
+    def test_404_means_no_published_rules(self):
+        p=Polite(0,0);p.s.get=Mock(return_value=response(404));self.assertTrue(p.allowed('https://example.org/a'))
+    def test_403_429_and_500_do_not_mean_permission(self):
+        for code in (401,403,429,500):
+            p=Polite(0,0);p.s.get=Mock(return_value=response(code))
+            with self.assertRaises(PermissionError):p.allowed('https://example.org/a')
+    def test_timeout_is_not_permission(self):
+        p=Polite(0,0);p.s.get=Mock(side_effect=requests.Timeout())
+        with self.assertRaises(PermissionError):p.allowed('https://example.org/a')
+    def test_query_is_checked(self):
+        p=Polite(0,0);p.s.get=Mock(return_value=response(200,'User-agent: *\nDisallow: /a?id=9\n'))
+        with self.assertRaises(PermissionError):p.get('https://example.org/a',params={'id':9},check_robots=True)
+        self.assertEqual(p.s.get.call_count,1)
+
+class Publishing(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
+        self.root=Path(self.temp.name);self.data=self.root/'data';self.state=self.root/'state';self.data.mkdir()
+        self.m=parse(CASES[0]).to_dict();self.league=self.m['league']
+        self.file=self.data/(self.league+'.json')
+        self.old={'snapshot':True,'updated':'2026-12-01','players':[{'n':'retained'}]}
+        self.file.write_text(json.dumps(self.old))
+    def report(self,ids,ok=True):return {self.league:{'matchIds':ids,'season':'2026-27','scope':'season','ok':ok,'errors':0}}
+    def pub(self):return Publisher(self.data,self.state)
+    def test_partial_backfill_preserves_snapshot_then_transitions(self):
+        other=copy.deepcopy(self.m);other['match_id']+='-second'
+        ids=[self.m['match_id'],other['match_id']]
+        self.pub().publish([self.m],self.report(ids))
+        self.assertEqual(json.loads(self.file.read_text()),self.old)
+        self.assertTrue((self.data/'games'/f'{self.league}.json').exists())
+        self.pub().publish([other],self.report(ids))
+        out=json.loads(self.file.read_text());self.assertFalse(out['snapshot']);self.assertEqual(out['coverage']['games'],2)
+        self.assertEqual(out['players'][0]['gp'],2)
+    def test_failed_fetch_keeps_previous_data(self):
+        self.pub().publish([],self.report([],ok=False))
+        self.assertEqual(json.loads(self.file.read_text()),self.old)
+        self.assertFalse(self.state.exists())
+    def test_no_new_games_does_not_rewrite_aggregate(self):
+        ids=[self.m['match_id']];self.pub().publish([self.m],self.report(ids));before=self.file.read_bytes()
+        self.pub().publish([],self.report(ids));self.assertEqual(self.file.read_bytes(),before)
+    def test_id_ledger_alone_cannot_publish_incomplete_archive(self):
+        self.state.mkdir();(self.state/'synced_ids.json').write_text(json.dumps([self.m['match_id']]))
+        self.pub().publish([],self.report([self.m['match_id']]))
+        self.assertEqual(json.loads(self.file.read_text()),self.old)
+    def test_missing_stat_in_one_game_does_not_become_partial_total(self):
+        other=copy.deepcopy(self.m);other['match_id']+='-second';other['players'][0]['stats']['ast']=None
+        self.pub().publish([self.m,other],self.report([self.m['match_id'],other['match_id']]))
+        out=json.loads(self.file.read_text());self.assertIsNone(out['players'][0]['ast'])
+
+if __name__=='__main__':unittest.main()

@@ -1,6 +1,6 @@
 """Cross-checks before anything reaches the site. Failures go to error_logs/ (source, match id, reason only)."""
 from __future__ import annotations
-import json, os
+import json, math
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -12,8 +12,7 @@ REQUIRED = ("sport", "source", "league", "season", "match_id", "match_date", "ho
 def log_error(source: str, match_id: str, reason: str):
     LOGS.mkdir(exist_ok=True)
     now = datetime.now(timezone.utc)
-    prefix = "mock-" if os.environ.get("PIPELINE_MOCK") else ""
-    with open(LOGS / f"{prefix}{now:%Y-%m}.jsonl", "a", encoding="utf-8") as f:
+    with open(LOGS / f"{now:%Y-%m}.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps({"at": now.isoformat(timespec="seconds"), "source": source,
                             "match_id": match_id, "reason": reason}, ensure_ascii=False) + "\n")
 
@@ -23,7 +22,23 @@ def check_basketball(m: dict) -> list[str]:
     sc = m.get("score") or {}
     if not isinstance(sc.get("home"), int) or not isinstance(sc.get("away"), int):
         errs.append("score is not two integers")
+    if isinstance(sc.get("home"), int) and isinstance(sc.get("away"), int):
+        if sc["home"] <= 0 or sc["away"] <= 0 or sc["home"] == sc["away"]:
+            errs.append("invalid final basketball score")
     players = m.get("players") or []
+    seen=set()
+    for p in players:
+        if p.get("team") not in ("home","away") or not p.get("name"):
+            errs.append("invalid player identity/side")
+        key=(p.get("team"),p.get("player_id") or p.get("name"))
+        if key in seen:errs.append("duplicate player line")
+        seen.add(key)
+        stats=p.get("stats") or {}
+        if not isinstance(stats.get("pts"),int):errs.append("missing player points")
+        for k,v in stats.items():
+            if v is not None and (not isinstance(v,(int,float)) or not math.isfinite(v) or v < 0 or (k!="min" and int(v)!=v)):
+                errs.append("invalid nonnegative stat: "+k)
+    if errs:return errs
     if not players:
         errs.append("no player lines")
     for side in ("home", "away"):
@@ -45,7 +60,9 @@ def check_basketball(m: dict) -> list[str]:
             if all(s.get(k) is not None for k in ("oreb", "dreb", "reb")) and s["oreb"] + s["dreb"] != s["reb"]:
                 errs.append(f"{p['name']}: OR+DR != REB")
     periods = sc.get("periods") or []
-    if periods and all(len(x) == 2 for x in periods):
+    if periods and (len(periods)<4 or any(not isinstance(x,list) or len(x)!=2 or any(not isinstance(v,int) or v<0 for v in x) for x in periods)):
+        errs.append("invalid period scores")
+    elif periods:
         for i, side in enumerate(("home", "away")):
             if isinstance(sc.get(side), int) and sum(x[i] for x in periods) != sc[side]:
                 errs.append(f"{side} period sum != final score")
@@ -53,7 +70,10 @@ def check_basketball(m: dict) -> list[str]:
 
 
 def validate(m: dict) -> bool:
-    errs = check_basketball(m) if m.get("sport") == "basketball" else ["unsupported sport"]
+    try:
+        errs = check_basketball(m) if m.get("sport") == "basketball" else ["unsupported sport"]
+    except (ValueError,TypeError,KeyError):
+        errs = ["malformed match record"]
     if errs:
         log_error(m.get("source", "?"), m.get("match_id", "?"), "; ".join(errs[:6]))
         return False

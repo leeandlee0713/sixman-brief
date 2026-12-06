@@ -1,11 +1,4 @@
-"""Upsert validated matches and rebuild the site files that depend on them.
-
-data/matches/basketball/<league>/<season>.json   validated games (facts only)
-data/games/<league>.json                         recent games list shown on the site
-data/hs.json                                     KSSBF → season totals, team records (prospect board kept)
-data/eu_<key>.json                               API-Basketball → replaces the browser snapshot once real data exists
-Mock runs write the same tree under pipeline/out_mock/ and never touch data/.
-"""
+"""Publish validated matches and complete season aggregates from official sources."""
 from __future__ import annotations
 import json
 from collections import defaultdict
@@ -28,20 +21,21 @@ def _dump(p: Path, obj, indent=None) -> bool:
     new = json.dumps(obj, ensure_ascii=False, indent=indent)
     if p.exists() and p.read_text(encoding="utf-8") == new:
         return False
-    p.write_text(new, encoding="utf-8")
+    temp=p.with_suffix(p.suffix+".tmp")
+    temp.write_text(new, encoding="utf-8")
+    temp.replace(p)
     return True
 
 
 class Publisher:
-    def __init__(self, mock: bool = False):
-        self.mock = mock
-        self.data = (ROOT / "out_mock") if mock else (SITE / "data")
-        self.synced_file = STATE / ("synced_ids_mock.json" if mock else "synced_ids.json")
+    def __init__(self, data_dir=None, state_dir=None):
+        self.data = Path(data_dir) if data_dir else SITE / "data"
+        self.synced_file = (Path(state_dir) if state_dir else STATE) / "synced_ids.json"
         self.synced = set(_load(self.synced_file, []))
         self.changed: list[str] = []
 
     def _rel(self, f: Path) -> str:
-        return str(f.relative_to(SITE))
+        return str(f.relative_to(SITE)) if f.is_relative_to(SITE) else str(f)
 
     def upsert(self, matches: list[dict]) -> dict[str, list[dict]]:
         by_file = defaultdict(list)
@@ -58,8 +52,6 @@ class Publisher:
             if _dump(f, {"league": league, "season": season, "updated": datetime.now(KST).isoformat(timespec="minutes"), "matches": allm}):
                 self.changed.append(self._rel(f))
             touched[league] = allm
-        STATE.mkdir(exist_ok=True)
-        self.synced_file.write_text(json.dumps(sorted(self.synced), indent=0))
         return touched
 
     # ---------- derived files ----------
@@ -97,7 +89,7 @@ class Publisher:
         for r in players.values():
             r["jersey"] = max(r["_n"], key=r["_n"].get) if r["_n"] else None
             for k, n in r.pop("_miss").items():
-                if n >= r["gp"]:
+                if n > 0:
                     r[k] = None          # never reported by this source
             del r["_n"]
             if r["min"] is not None:
@@ -106,7 +98,7 @@ class Publisher:
 
     def build_hs(self, matches: list[dict]):
         f = self.data / "hs.json"
-        cur = _load(SITE / "data" / "hs.json", {}) if not self.mock else {}
+        cur = _load(self.data / "hs.json", {})
         players, teams = self._totals(matches, lambda m, side: m["home_team"] if side == "home" else m["away_team"],
                                       lambda m, p, t: f"hs-{t}-{p['name']}")
         # keep the expert prospect board; point it at the new ids
@@ -126,10 +118,11 @@ class Publisher:
             self.changed.append(self._rel(f))
 
     def build_domestic(self, league: str, matches: list[dict]):
+        from adapters.domestic import ADAPTERS
         f = self.data / f"{league}.json"
-        prev = _load(SITE / "data" / f"{league}.json", {}) if not self.mock else {}
+        prev = _load(self.data / f"{league}.json", {})
         players, teams = self._totals(matches, lambda m, side: m["home_team"] if side == "home" else m["away_team"],
-                                      lambda m, p, t: f"ab{p.get('player_id') or (t + p['name'])}")
+                                      lambda m, p, t: f"{league}-{m['source']}-{p.get('player_id') or p['name']}-{t}")
         bio = {p["n"]: p for p in prev.get("players", [])}
         for p in players:
             b = bio.get(p["n"])
@@ -137,7 +130,9 @@ class Publisher:
                 for k in ("pos", "ht", "wt", "nat", "en"):
                     if b.get(k) is not None:
                         p[k] = b[k]
-        out = {"league": league, "season": matches[-1]["season"] if matches else "", "source": "API-Basketball",
+        out = {"league": league, "season": matches[-1]["season"] if matches else "", "source": ADAPTERS[league].label,
+               "sourcePage": ADAPTERS[league].page, "coverage": {"complete": True, "games": len(matches)},
+               "note": f"공식 출처에서 확인한 종료 경기 {len(matches)}건을 검증해 합산했습니다. 선수 미출전 행은 출전 경기 수에서 제외합니다.",
                "updated": datetime.now(KST).isoformat(timespec="minutes"), "snapshot": False, "disclaimer": DISCLAIMER,
                "teams": [{"id": t, "name": t, **v} for t, v in sorted(teams.items())], "players": players}
         if _dump(f, out):
@@ -158,17 +153,43 @@ class Publisher:
                                                          "disclaimer": DISCLAIMER, "games": rec}):
             self.changed.append(self._rel(self.data / "games" / f"{league}.json"))
 
-    def publish(self, matches: list[dict]) -> list[str]:
-        if not matches:
-            return self.changed
-        touched = self.upsert(matches)
+    def publish(self, matches: list[dict], domestic_reports=None) -> list[str]:
+        reports=domestic_reports or {}
+        touched=self.upsert(matches) if matches else {}
         for league in touched:
-            allm = []
+            allm=[]
             for f in (self.data / "matches" / "basketball" / league).glob("*.json"):
-                allm += _load(f, {"matches": []})["matches"]
-            self.build_recent(league, allm)
-            if league == "hs":
-                self.build_hs(allm)
-            elif league.startswith("eu_"):
-                self.build_domestic(league, allm)
+                allm += _load(f,{"matches":[]})["matches"]
+            if league.startswith("eu_"):
+                season=reports.get(league,{}).get("season")
+                allm=[m for m in allm if m["season"]==season]
+            self.build_recent(league,allm)
+            if league=="hs":self.build_hs(allm)
+        if reports:
+            status=_load(self.data / "status.json",{"sources":{}})
+            for league,report in reports.items():
+                ids=set(report["matchIds"])
+                complete=bool(ids) and report["ok"] and not report["errors"] and ids<=self.synced and report["scope"]=="season"
+                f=self.data / f"{league}.json"
+                if complete:
+                    archive=self.data / "matches" / "basketball" / league / (report["season"]+".json")
+                    games=_load(archive,{"matches":[]})["matches"]
+                    # Also require the archived records, not only the ID ledger.
+                    complete=ids<={m["match_id"] for m in games}
+                    if complete and (league in touched or _load(f,{}).get("snapshot",True)):
+                        self.build_domestic(league,games)
+                previous=_load(f,{})
+                status.setdefault("sources",{})[league]={
+                    "ok":report["ok"] and not report["errors"], "mode":"official" if complete else "initial_sync" if previous.get("snapshot",True) else "retained",
+                    "at":previous.get("updated"), "checkedAt":datetime.now(KST).isoformat(timespec="minutes"),
+                    "players":len(previous.get("players",[])), "finished":len(ids), "validated":len(ids & self.synced),
+                    "errors":report["errors"], "note":"공식 종료 경기 검증 완료" if complete else "기존 시즌 기록 유지 · 공식 경기 수집/검증 중"}
+            from adapters.domestic import SNAPSHOTS
+            for league,reason in SNAPSHOTS.items():
+                previous=_load(self.data / f"{league}.json",{})
+                status.setdefault("sources",{})[league]={"ok":bool(previous),"mode":"snapshot","at":previous.get("updated"),
+                                                        "note":"자동 갱신 제외(스냅샷) · "+reason}
+            if _dump(self.data / "status.json",status,indent=1):self.changed.append(self._rel(self.data / "status.json"))
+        if matches:
+            _dump(self.synced_file,sorted(self.synced),indent=0)
         return self.changed

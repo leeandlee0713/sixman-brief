@@ -1,10 +1,9 @@
-"""Polite HTTP: 2-3 s random delay between requests, robots.txt check, response cache, daily quota."""
+"""Polite HTTP: 2-3 s random delay between requests, robots.txt check, response cache."""
 from __future__ import annotations
-import hashlib, json, os, random, time
-from datetime import datetime, timezone
+import hashlib, json, random, time
 from pathlib import Path
 from urllib import robotparser
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urljoin
 import requests
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,18 +35,23 @@ class Polite:
                 self._wait()
                 r = self.s.get(host + "/robots.txt", timeout=20)
                 if r.status_code == 200:
+                    if r.headers.get("cf-mitigated") or "<html" in r.text.lower():
+                        raise PermissionError(f"robots.txt is not a rules file at {host}")
                     rp.parse(r.text.splitlines())
                     self._robots[host] = rp
-                else:                      # 404 etc. → no published rules
+                elif r.status_code in (404, 410):  # no published rules
                     self._robots[host] = None
+                else:
+                    raise PermissionError(f"robots.txt unavailable: HTTP {r.status_code} at {host}")
             except requests.RequestException:
-                self._robots[host] = None
+                raise PermissionError(f"robots.txt could not be checked at {host}") from None
         rp = self._robots[host]
         return True if rp is None else rp.can_fetch(UA, url)
 
     def get(self, url, *, params=None, check_robots=False, cache_hours=0, **kw) -> requests.Response:
-        if check_robots and not self.allowed(url):
-            raise PermissionError(f"robots.txt disallows {url}")
+        target = requests.Request("GET", url, params=params).prepare().url
+        if check_robots and not self.allowed(target):
+            raise PermissionError(f"robots.txt disallows {target}")
         key = None
         if cache_hours:
             key = hashlib.sha1(json.dumps([url, params], sort_keys=True).encode()).hexdigest()
@@ -56,32 +60,19 @@ class Polite:
                 r = requests.Response(); r.status_code = 200; r._content = f.read_bytes(); r.encoding = "utf-8"
                 return r
         self._wait()
-        r = self.s.get(url, params=params, timeout=kw.pop("timeout", 40), **kw)
+        timeout=kw.pop("timeout",40)
+        if check_robots:
+            kw.pop("allow_redirects",None)
+            for _ in range(6):
+                r=self.s.get(target,timeout=timeout,allow_redirects=False,**kw)
+                if r.status_code not in (301,302,303,307,308):break
+                target=urljoin(target,r.headers["Location"])
+                if not self.allowed(target):raise PermissionError(f"robots.txt disallows redirect {target}")
+                self._wait()
+            else:raise requests.TooManyRedirects("too many redirects")
+        else:
+            r=self.s.get(url,params=params,timeout=timeout,**kw)
         if key and r.ok:
             CACHE.mkdir(exist_ok=True)
             (CACHE / f"{key}.json").write_bytes(r.content)
         return r
-
-
-class Quota:
-    """Per-provider daily call budget persisted in state/quota.json (UTC day)."""
-    def __init__(self, provider: str, daily_limit: int):
-        self.provider, self.limit = provider, daily_limit
-        self.file = STATE / "quota.json"
-        self.data = json.loads(self.file.read_text()) if self.file.exists() else {}
-        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        rec = self.data.get(provider, {})
-        if rec.get("day") != today:
-            rec = {"day": today, "used": 0}
-        self.data[provider] = rec
-
-    @property
-    def left(self) -> int:
-        return self.limit - self.data[self.provider]["used"]
-
-    def spend(self, n=1):
-        if self.left < n:
-            raise RuntimeError(f"{self.provider}: daily quota reached ({self.limit})")
-        self.data[self.provider]["used"] += n
-        STATE.mkdir(exist_ok=True)
-        self.file.write_text(json.dumps(self.data, indent=1))

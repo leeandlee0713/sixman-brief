@@ -25,6 +25,12 @@ const jobs = [
 const BLOCKED = new Set(["kbl", ...S.EURO.map(e => "eu_" + e.key)]);
 for (const [key, fn] of jobs) {
   if (!want(key)) continue;
+  // Domestic leagues are owned by the official daily pipeline, including its failure state.
+  if (key.startsWith("eu_")) {
+    const prev = readJSON(D(key + ".json"), null);
+    status.sources[key] ||= { ok: !!prev, mode: "snapshot", at: prev?.updated || null, note: "공식 기록 수집 대기" };
+    continue;
+  }
   if (BLOCKED.has(key) && process.env.TRY_BLOCKED !== "1") {
     const prev = readJSON(D(key + ".json"), null);
     status.sources[key] = { ok: !!prev, mode: "snapshot", at: prev?.updated || null, players: prev?.players?.length || 0, note: "브라우저 스냅샷" };
