@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       which:
-        description: "kssbf | euroleague | all"
+        description: "kssbf | euroleague | euro | all"
         required: false
         default: "all"
 jobs:
@@ -26,6 +26,10 @@ jobs:
       - name: EuroLeague / EuroCup (euroleague-api)
         if: ${{ github.event.inputs.which == 'all' || github.event.inputs.which == 'euroleague' }}
         run: python explore_euroleague.py
+        continue-on-error: true
+      - name: European domestic leagues (official sources)
+        if: ${{ github.event.inputs.which == 'all' || github.event.inputs.which == 'euro' }}
+        run: python explore_euro_domestic.py
         continue-on-error: true
       - name: Confirm no PDF left in the workspace
         run: test -z "$(find . /tmp -name '*.pdf' 2>/dev/null)" && echo "no PDF files anywhere"
