@@ -1,0 +1,67 @@
+name: sync-basketball
+on:
+  schedule:
+    - cron: "43 18 * * *"   # 매일 03:43 KST
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "all | kssbf | euro_basketball | euroleague | api_basketball"
+        default: "all"
+      gmid:
+        description: "KSSBF 경기 ID 하나만 (테스트용, 비우면 증분 전체)"
+        required: false
+      el_game:
+        description: "유로리그 경기 코드 하나만 (테스트용)"
+        required: false
+      max_games:
+        description: "소스별 최대 신규 경기 수"
+        default: "80"
+      mock:
+        description: "API-Basketball 목업 실행 (true면 사이트에 반영하지 않음)"
+        default: "false"
+permissions:
+  contents: write
+concurrency:
+  group: data-writes
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install -r pipeline/requirements.txt
+      - name: Collect → validate → publish
+        working-directory: pipeline
+        env:
+          API_BASKETBALL_KEY: ${{ secrets.API_BASKETBALL_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          ARGS="--source ${{ github.event.inputs.source || 'all' }} --max-games ${{ github.event.inputs.max_games || '80' }}"
+          [ -n "${{ github.event.inputs.gmid }}" ] && ARGS="$ARGS --gmid ${{ github.event.inputs.gmid }}"
+          [ -n "${{ github.event.inputs.el_game }}" ] && ARGS="$ARGS --el-game ${{ github.event.inputs.el_game }}"
+          [ "${{ github.event.inputs.mock }}" = "true" ] && ARGS="$ARGS --mock"
+          python run_pipeline.py $ARGS
+      - name: Show error log (this month)
+        run: tail -n 20 pipeline/error_logs/*.jsonl 2>/dev/null || echo "no errors logged"
+      - name: No PDF may remain anywhere
+        run: |
+          left=$(find . /tmp -name '*.pdf' 2>/dev/null | wc -l)
+          echo "PDF files left: $left"; test "$left" -eq 0
+      - name: Site still renders every page
+        run: node scripts/check.mjs
+      - name: Commit and push (GitHub Pages redeploys on push)
+        if: ${{ github.event.inputs.mock != 'true' }}
+        run: |
+          git config user.name "sixman-bot"
+          git config user.email "sixman-bot@users.noreply.github.com"
+          git add data pipeline/state pipeline/error_logs
+          if git diff --cached --quiet; then echo "no data change"; exit 0; fi
+          git commit -m "sync: basketball $(date -u +%FT%RZ)"
+          git push || (git pull --rebase && git push)

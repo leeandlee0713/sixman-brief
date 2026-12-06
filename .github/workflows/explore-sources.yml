@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       which:
-        description: "kssbf | euroleague | football | all"
+        description: "kssbf | euroleague | all"
         required: false
         default: "all"
 jobs:
@@ -27,11 +27,5 @@ jobs:
         if: ${{ github.event.inputs.which == 'all' || github.event.inputs.which == 'euroleague' }}
         run: python explore_euroleague.py
         continue-on-error: true
-      - name: football-data.org
-        if: ${{ github.event.inputs.which == 'all' || github.event.inputs.which == 'football' }}
-        run: python explore_football_data.py
-        continue-on-error: true
-        env:
-          FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
       - name: Confirm no PDF left in the workspace
         run: test -z "$(find . /tmp -name '*.pdf' 2>/dev/null)" && echo "no PDF files anywhere"

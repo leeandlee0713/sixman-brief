@@ -1,0 +1,13 @@
+{
+ "_mock": "API-Basketball /leagues 응답 구조를 본뜬 가짜 데이터",
+ "response": [
+  {
+   "id": 117,
+   "name": "ACB",
+   "type": "League",
+   "country": {
+    "name": "Spain"
+   }
+  }
+ ]
+}

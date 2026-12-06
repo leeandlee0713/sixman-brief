@@ -19,7 +19,7 @@ const enc = s => encodeURIComponent(String(s));
 /* ---------- 리그 구성 ---------- */
 const LG = {
 kbl:{name:"KBL",full:"KBL 프로농구",min:40,file:"kbl.json"},
-hs:{name:"고교농구",full:"고교농구 (남고부)",min:32,file:"hs.json",lite:true,amateur:true},
+hs:{name:"고교농구",full:"고교농구 (남고부)",min:32,file:"hs.json",amateur:true},
 ucol:{name:"대학농구",full:"KUSF 대학농구 U-리그 (남대부)",min:40,file:"ucol.json",lite:true,amateur:true},
 nba:{name:"NBA",full:"NBA",min:48,file:"nba.json"},
 ncaa:{name:"NCAA",full:"NCAA 디비전 I 남자 농구",min:40,file:"ncaa.json"},
@@ -51,7 +51,8 @@ const hashColor = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.c
 
 /* ---------- 데이터 ---------- */
 const OPT = ["kbl_bio.json","news.json","columns.json","glossary.json","team_reviews.json","front_office.json","names_ko.json","status.json","hs.json"];
-const db = {players:[],byId:new Map(),teams:{},raw:{},news:{},columns:[],glossary:[],reviews:{},front:{},names:{},status:{},updated:null,missing:[]};
+const DISCLAIMER = "본 사이트는 각 연맹·리그의 공식·제휴 사이트가 아니며, 공개된 기록을 바탕으로 독자 가공한 비공식 통계 페이지입니다. 오류 및 삭제 요청 시 즉시 반영합니다.";
+const db = {games:{},players:[],byId:new Map(),teams:{},raw:{},news:{},columns:[],glossary:[],reviews:{},front:{},names:{},status:{},updated:null,missing:[]};
 const state = {
 homeLeague:"kbl",homeEu:"eu_acb",metric:"pts",
 table:{},search:{q:"",league:"all",pos:"all",tier:"all",sort:"effg",page:1},
@@ -60,7 +61,7 @@ newsLeague:"kbl",glossQ:"",glossLevel:"all",ncaaConf:"all"
 let ready = false;
 
 async function loadAll() {
-const files = [...ALL.filter(l => l !== "hs").map(l => LG[l].file),...OPT];
+const files = [...ALL.filter(l => l !== "hs").map(l => LG[l].file),...OPT,...["hs","el",...EU].map(l => "games/" + l + ".json")];
 const got = await Promise.all(files.map(async f => {
 try { const r = await fetch("data/" + f + "?t=" + Date.now(),{cache:"no-store"}); if (!r.ok) throw 0; return [f,await r.json()]; }
 catch { return [f,null]; }
@@ -94,7 +95,7 @@ db.names = data["names_ko.json"]?.players || {};
 for (const l of ALL) {
 const j = l === "hs" ? data["hs.json"] : data[LG[l].file];
 if (!j) { db.missing.push(l); db.teams[l] = []; continue; }
-db.raw[l] = {season:j.season,source:j.source,updated:j.updated,note:j.note,snapshot:!!j.snapshot,prospects:j.prospects || null,prospectSource:j.prospectSource || null};
+db.raw[l] = {season:j.season,source:j.source,updated:j.updated,note:j.note,snapshot:!!j.snapshot,prospects:j.prospects || null,prospectSource:j.prospectSource || null,sourcePage:j.sourcePage || null};
 if (!db.updated || String(j.updated || "") > db.updated) db.updated = j.updated || db.updated;
 const teams = (j.teams || []).filter(t => !/^(합계|평균|total)$/i.test(String(t.ko || t.name || "").trim())).map(t => {
 const gp = finite(num(t.w)) && finite(num(t.l)) ? num(t.w) + num(t.l) : null;
@@ -122,6 +123,7 @@ db.glossary = Array.isArray(data["glossary.json"]?.terms) ? data["glossary.json"
 db.reviews = data["team_reviews.json"] || {};
 db.front = data["front_office.json"] || {};
 db.status = data["status.json"] || {};
+for (const l of ["hs","el",...EU]) db.games[l] = data["games/" + l + ".json"]?.games || [];
 ready = true;
 }
 
@@ -408,14 +410,24 @@ ${l === "hs" ? hsNotes() : ""}
 <div class="filters roster-filters"><label><span>팀</span><select data-action="lg-team" data-key="${l}"><option value="all">전체</option>${teams.map(t => `<option value="${esc(t.id)}" ${T.team === t.id ? "selected" : ""}>${esc(t.ko)}</option>`).join("")}</select></label>
 <label><span>포지션</span><select data-action="lg-pos" data-key="${l}"><option value="all">전체</option>${["G","F","C"].map(x => `<option value="${x}" ${T.pos === x ? "selected" : ""}>${POSKO[x]}</option>`).join("")}</select></label>
 <label><span>범위</span><select data-action="lg-qual" data-key="${l}"><option value="1" ${T.qual ? "selected" : ""}>순위권 선수만</option><option value="0" ${!T.qual ? "selected" : ""}>전체 선수</option></select></label></div>
-${playerTable(list,"lg-" + l)}</section>`;
+${playerTable(list,"lg-" + l)}</section>
+${recentGames(l)}
+<p class="note section">${esc(DISCLAIMER)}</p>`;
+}
+function recentGames(l) {
+const gs = (db.games[l] || []).slice(0,12);
+if (!gs.length) return "";
+const who = x => x ? `${esc(x.name)} ${fmt(x.pts)}점${finite(x.reb) ? " " + fmt(x.reb) + "리바" : ""}` : "—";
+return `<section class="card section"><div class="card-title"><h2>최근 경기</h2><span class="pill">검증 통과 경기만 · ${esc(gs.length)}경기</span></div>
+<div class="table-wrap" tabindex="0"><table><thead><tr><th class="left">일시</th><th class="left">대회</th><th class="left">홈</th><th>점수</th><th class="left">원정</th><th class="left">양 팀 최다 득점</th></tr></thead><tbody>${gs.map(g => `<tr><td class="left small">${esc(String(g.date).replace("T"," ").slice(0,16))}</td><td class="left small">${esc(g.competition || "")}${g.round ? " · " + esc(g.round) : ""}</td><td class="left">${teamLink(l,g.home)}</td><td class="num">${fmt(g.hs)} : ${fmt(g.as)}</td><td class="left">${teamLink(l,g.away)}</td><td class="left small">${who(g.top?.home)} / ${who(g.top?.away)}</td></tr>`).join("")}</tbody></table></div>
+${note("각 경기는 선수별 득점 합계가 팀 최종 점수와 같고, 쿼터 점수 합이 최종 점수와 같은지 확인한 뒤 반영합니다.")}</section>`;
 }
 function hsNotes() {
 const r = db.raw.hs;
 if (!r) return "";
 const pros = r.prospects || [];
 return `${pros.length ? `<section class="card section"><div class="card-title"><h2>전문가 유망주 보드</h2><span class="pill">고3 기준</span></div><ol class="rank-list">${pros.map(x => { const p = x.pid && db.byId.get(x.pid); return `<li><span class="rank-number">${esc(x.rank)}</span>${logo(teamOf("hs",x.school))}<div class="rank-detail">${p ? playerLink(p) : `<span class="player-name">${esc(x.n)}</span>`}<small>${esc(x.school)} · ${esc(x.grade || "")} · ${esc(POSKO[posGroup(x.pos)] || x.pos || "")}${x.ht ? " · " + x.ht + "cm" : ""}</small><small class="muted">${esc(x.note)}</small></div></li>`; }).join("")}</ol>${r.prospectSource ? `<p class="small muted">출처: ${external(r.prospectSource.url,r.prospectSource.title)}</p>` : ""}</section>` : ""}
-${r.note ? `<section class="card section"><div class="card-title"><h2>고교농구 기록 안내</h2></div><p>${esc(r.note)}</p></section>` : ""}`;
+${r.note ? `<section class="card section"><div class="card-title"><h2>고교농구 기록 안내</h2></div><p>${esc(r.note)}</p>${r.sourcePage ? `<p class="small muted">출처: ${external(r.sourcePage,"한국중고농구연맹 국내대회 일정 및 결과")}</p>` : ""}</section>` : ""}`;
 }
 function renderEu() {
 const all = inLeague("eu");

@@ -1,0 +1,9 @@
+*.pdf
+*.pyc
+.env
+__pycache__/
+pipeline/cache/
+pipeline/out_mock/
+pipeline/state/synced_ids_mock.json
+pipeline/error_logs/mock-*.jsonl
+pipeline/last_run.json

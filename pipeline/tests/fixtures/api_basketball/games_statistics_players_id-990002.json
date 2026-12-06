@@ -1,0 +1,59 @@
+{
+ "_mock": "선수 득점 합(30/40)이 팀 점수(70/68)와 다른 오류 경기 — 검증에서 걸러져야 함",
+ "response": [
+  {
+   "player": {
+    "id": 31,
+    "name": "Mock X"
+   },
+   "team": {
+    "id": 1
+   },
+   "minutes": "30:00",
+   "points": 30,
+   "field_goals": {
+    "total": 12,
+    "attempts": 20
+   },
+   "threepoint_goals": {
+    "total": 2,
+    "attempts": 5
+   },
+   "freethrows_goals": {
+    "total": 4,
+    "attempts": 4
+   },
+   "rebounds": {
+    "total": 5
+   },
+   "assists": 3
+  },
+  {
+   "player": {
+    "id": 32,
+    "name": "Mock Y"
+   },
+   "team": {
+    "id": 2
+   },
+   "minutes": "30:00",
+   "points": 40,
+   "field_goals": {
+    "total": 16,
+    "attempts": 25
+   },
+   "threepoint_goals": {
+    "total": 4,
+    "attempts": 8
+   },
+   "freethrows_goals": {
+    "total": 4,
+    "attempts": 4
+   },
+   "rebounds": {
+    "total": 6
+   },
+   "assists": 2
+  }
+ ]
+}

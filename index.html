@@ -456,12 +456,13 @@ hr.thin{border:0;border-top:1px dashed var(--line);margin:6px 0}
 <footer class="footer">
 <details>
 <summary>데이터와 분석 기준</summary>
-<p>열거나 새로고침할 때마다 data 폴더의 최신 파일을 읽습니다. 기록은 매시간 자동으로 다시 모읍니다: KBL은 KBL 기록실, NBA·NCAA는 ESPN, 유로리그는 유로리그 공식 기록, 유럽 10개 국내 리그는 RealGM, 대학농구는 KUSF U-리그 기록실, 뉴스는 구글 뉴스입니다. 고교농구는 공개된 개인 기록 DB가 없어 주요 전국대회 기록 기사를 모아 정리합니다. 실시간 경기 중계는 제공하지 않습니다.</p>
+<p>열거나 새로고침할 때마다 data 폴더의 최신 파일을 읽습니다. 기록은 매시간 자동으로 다시 모읍니다: KBL은 KBL 기록실, NBA·NCAA는 ESPN, 유로리그는 유로리그 공식 기록, 유럽 10개 국내 리그는 RealGM, 대학농구는 KUSF U-리그 기록실, 뉴스는 구글 뉴스입니다. 고교농구는 한국중고농구연맹이 공개한 경기 기록지에서 숫자만 추출해 합산합니다(기록지 원본은 저장·게시하지 않음). 실시간 경기 중계는 제공하지 않습니다.</p>
 <p>공헌도(EFF)=득점+리바운드+어시스트+스틸+블록−(야투 시도−성공)−(자유투 시도−성공)−턴오버. 경기당 값으로 순위를 매기며, 출전 경기가 리그 최다의 40% 이상이고 경기당 10분(NBA 12분) 이상 뛴 선수만 순위권으로 봅니다. 대학·고교처럼 야투 시도·턴오버가 공개되지 않는 리그는 가산 항목만 더한 간이 공헌도를 씁니다.</p>
 <p>TS%=득점÷(2×(야투 시도+0.44×자유투 시도)), eFG%=(야투 성공+0.5×3점 성공)÷야투 시도. 야투율·TS%는 경기당 야투 5개, 3점슛 성공률은 경기당 3점 2개, 자유투 성공률은 경기당 1.5개 이상 시도한 선수만 순위에 넣습니다. 출전시간은 KBL 기록실처럼 분:초로 표기합니다.</p>
 <p>분류는 공헌도 기준입니다. 리그 순위권 상위 4%(인원수 올림)는 리그 최상위권, 그다음 팀 내 1·2위이면서 리그 상위 60% 안이면 팀 핵심, 경기당 22분 이상이거나 절반 이상 선발 출전하면 주전, 나머지는 로테이션·벤치입니다. 기록이 적은 리그는 팀 내 공헌도 5위 안을 주전으로 봅니다.</p>
 <p>유사 선수는 9가지 툴(득점력·슈팅 효율·3점·자유투 획득·리바운드·패스·수비 활동·볼 관리·사이즈)을 리그 안에서 20-80 등급으로 환산해 거리가 가까운 순으로 고릅니다. 고교·대학 선수는 프로 선수의 비교 대상에서 빠집니다.</p>
 </details>
+<p class="small">본 사이트는 각 연맹·리그의 공식·제휴 사이트가 아니며, 공개된 기록을 바탕으로 독자 가공한 비공식 통계 페이지입니다. 오류 및 삭제 요청 시 즉시 반영합니다.</p>
 <p>The Sixman Brief · 벤치에서 경기를 바꾸는 여섯 번째 선수처럼, 놓친 흐름을 채워 드립니다.</p>
 </footer>
 </main>
@@ -488,7 +489,7 @@ const enc = s => encodeURIComponent(String(s));
 /* ---------- 리그 구성 ---------- */
 const LG = {
 kbl:{name:"KBL",full:"KBL 프로농구",min:40,file:"kbl.json"},
-hs:{name:"고교농구",full:"고교농구 (남고부)",min:32,file:"hs.json",lite:true,amateur:true},
+hs:{name:"고교농구",full:"고교농구 (남고부)",min:32,file:"hs.json",amateur:true},
 ucol:{name:"대학농구",full:"KUSF 대학농구 U-리그 (남대부)",min:40,file:"ucol.json",lite:true,amateur:true},
 nba:{name:"NBA",full:"NBA",min:48,file:"nba.json"},
 ncaa:{name:"NCAA",full:"NCAA 디비전 I 남자 농구",min:40,file:"ncaa.json"},
@@ -520,7 +521,8 @@ const hashColor = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.c
 
 /* ---------- 데이터 ---------- */
 const OPT = ["kbl_bio.json","news.json","columns.json","glossary.json","team_reviews.json","front_office.json","names_ko.json","status.json","hs.json"];
-const db = {players:[],byId:new Map(),teams:{},raw:{},news:{},columns:[],glossary:[],reviews:{},front:{},names:{},status:{},updated:null,missing:[]};
+const DISCLAIMER = "본 사이트는 각 연맹·리그의 공식·제휴 사이트가 아니며, 공개된 기록을 바탕으로 독자 가공한 비공식 통계 페이지입니다. 오류 및 삭제 요청 시 즉시 반영합니다.";
+const db = {games:{},players:[],byId:new Map(),teams:{},raw:{},news:{},columns:[],glossary:[],reviews:{},front:{},names:{},status:{},updated:null,missing:[]};
 const state = {
 homeLeague:"kbl",homeEu:"eu_acb",metric:"pts",
 table:{},search:{q:"",league:"all",pos:"all",tier:"all",sort:"effg",page:1},
@@ -529,7 +531,7 @@ newsLeague:"kbl",glossQ:"",glossLevel:"all",ncaaConf:"all"
 let ready = false;
 
 async function loadAll() {
-const files = [...ALL.filter(l => l !== "hs").map(l => LG[l].file),...OPT];
+const files = [...ALL.filter(l => l !== "hs").map(l => LG[l].file),...OPT,...["hs","el",...EU].map(l => "games/" + l + ".json")];
 const got = await Promise.all(files.map(async f => {
 try { const r = await fetch("data/" + f + "?t=" + Date.now(),{cache:"no-store"}); if (!r.ok) throw 0; return [f,await r.json()]; }
 catch { return [f,null]; }
@@ -563,7 +565,7 @@ db.names = data["names_ko.json"]?.players || {};
 for (const l of ALL) {
 const j = l === "hs" ? data["hs.json"] : data[LG[l].file];
 if (!j) { db.missing.push(l); db.teams[l] = []; continue; }
-db.raw[l] = {season:j.season,source:j.source,updated:j.updated,note:j.note,snapshot:!!j.snapshot,prospects:j.prospects || null,prospectSource:j.prospectSource || null};
+db.raw[l] = {season:j.season,source:j.source,updated:j.updated,note:j.note,snapshot:!!j.snapshot,prospects:j.prospects || null,prospectSource:j.prospectSource || null,sourcePage:j.sourcePage || null};
 if (!db.updated || String(j.updated || "") > db.updated) db.updated = j.updated || db.updated;
 const teams = (j.teams || []).filter(t => !/^(합계|평균|total)$/i.test(String(t.ko || t.name || "").trim())).map(t => {
 const gp = finite(num(t.w)) && finite(num(t.l)) ? num(t.w) + num(t.l) : null;
@@ -591,6 +593,7 @@ db.glossary = Array.isArray(data["glossary.json"]?.terms) ? data["glossary.json"
 db.reviews = data["team_reviews.json"] || {};
 db.front = data["front_office.json"] || {};
 db.status = data["status.json"] || {};
+for (const l of ["hs","el",...EU]) db.games[l] = data["games/" + l + ".json"]?.games || [];
 ready = true;
 }
 
@@ -877,14 +880,24 @@ ${l === "hs" ? hsNotes() : ""}
 <div class="filters roster-filters"><label><span>팀</span><select data-action="lg-team" data-key="${l}"><option value="all">전체</option>${teams.map(t => `<option value="${esc(t.id)}" ${T.team === t.id ? "selected" : ""}>${esc(t.ko)}</option>`).join("")}</select></label>
 <label><span>포지션</span><select data-action="lg-pos" data-key="${l}"><option value="all">전체</option>${["G","F","C"].map(x => `<option value="${x}" ${T.pos === x ? "selected" : ""}>${POSKO[x]}</option>`).join("")}</select></label>
 <label><span>범위</span><select data-action="lg-qual" data-key="${l}"><option value="1" ${T.qual ? "selected" : ""}>순위권 선수만</option><option value="0" ${!T.qual ? "selected" : ""}>전체 선수</option></select></label></div>
-${playerTable(list,"lg-" + l)}</section>`;
+${playerTable(list,"lg-" + l)}</section>
+${recentGames(l)}
+<p class="note section">${esc(DISCLAIMER)}</p>`;
+}
+function recentGames(l) {
+const gs = (db.games[l] || []).slice(0,12);
+if (!gs.length) return "";
+const who = x => x ? `${esc(x.name)} ${fmt(x.pts)}점${finite(x.reb) ? " " + fmt(x.reb) + "리바" : ""}` : "—";
+return `<section class="card section"><div class="card-title"><h2>최근 경기</h2><span class="pill">검증 통과 경기만 · ${esc(gs.length)}경기</span></div>
+<div class="table-wrap" tabindex="0"><table><thead><tr><th class="left">일시</th><th class="left">대회</th><th class="left">홈</th><th>점수</th><th class="left">원정</th><th class="left">양 팀 최다 득점</th></tr></thead><tbody>${gs.map(g => `<tr><td class="left small">${esc(String(g.date).replace("T"," ").slice(0,16))}</td><td class="left small">${esc(g.competition || "")}${g.round ? " · " + esc(g.round) : ""}</td><td class="left">${teamLink(l,g.home)}</td><td class="num">${fmt(g.hs)} : ${fmt(g.as)}</td><td class="left">${teamLink(l,g.away)}</td><td class="left small">${who(g.top?.home)} / ${who(g.top?.away)}</td></tr>`).join("")}</tbody></table></div>
+${note("각 경기는 선수별 득점 합계가 팀 최종 점수와 같고, 쿼터 점수 합이 최종 점수와 같은지 확인한 뒤 반영합니다.")}</section>`;
 }
 function hsNotes() {
 const r = db.raw.hs;
 if (!r) return "";
 const pros = r.prospects || [];
 return `${pros.length ? `<section class="card section"><div class="card-title"><h2>전문가 유망주 보드</h2><span class="pill">고3 기준</span></div><ol class="rank-list">${pros.map(x => { const p = x.pid && db.byId.get(x.pid); return `<li><span class="rank-number">${esc(x.rank)}</span>${logo(teamOf("hs",x.school))}<div class="rank-detail">${p ? playerLink(p) : `<span class="player-name">${esc(x.n)}</span>`}<small>${esc(x.school)} · ${esc(x.grade || "")} · ${esc(POSKO[posGroup(x.pos)] || x.pos || "")}${x.ht ? " · " + x.ht + "cm" : ""}</small><small class="muted">${esc(x.note)}</small></div></li>`; }).join("")}</ol>${r.prospectSource ? `<p class="small muted">출처: ${external(r.prospectSource.url,r.prospectSource.title)}</p>` : ""}</section>` : ""}
-${r.note ? `<section class="card section"><div class="card-title"><h2>고교농구 기록 안내</h2></div><p>${esc(r.note)}</p></section>` : ""}`;
+${r.note ? `<section class="card section"><div class="card-title"><h2>고교농구 기록 안내</h2></div><p>${esc(r.note)}</p>${r.sourcePage ? `<p class="small muted">출처: ${external(r.sourcePage,"한국중고농구연맹 국내대회 일정 및 결과")}</p>` : ""}</section>` : ""}`;
 }
 function renderEu() {
 const all = inLeague("eu");

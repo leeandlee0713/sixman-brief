@@ -11,7 +11,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: update-data
+  group: data-writes
   cancel-in-progress: false
 jobs:
   update:
