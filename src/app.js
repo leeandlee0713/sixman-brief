@@ -82,7 +82,7 @@ if (s.startsWith("G")) return "G"; if (s.startsWith("C")) return "C"; if (s.star
 return null;
 }
 const POSKO = {G:"가드",F:"포워드",C:"센터"};
-const posText = p => p.pos ? `${POSKO[p.grp] || ""}${p.grp && p.pos.toUpperCase() !== p.grp ? " (" + p.pos + ")" : p.grp ? "" : p.pos}` : (p.grp ? POSKO[p.grp] : "포지션 미상");
+const posText = p => p.pos ? `${POSKO[p.grp] || ""}${p.grp && p.pos.toUpperCase() !== p.grp ? " (" + p.pos + ")" : p.grp ? "" : p.pos}` : (p.grp ? POSKO[p.grp] : p.jersey ? `등번호 ${p.jersey}` : "포지션 미상");
 
 function teamKo(l,t) {
 if (l === "nba") return NBA_KO[t.id] || t.name || t.id;
@@ -397,7 +397,7 @@ if (T.pos !== "all") list = list.filter(p => p.grp === T.pos);
 if (T.qual) list = list.filter(p => p.qual);
 const teams = (db.teams[l] || []).slice().sort((a,b) => String(a.ko).localeCompare(String(b.ko),"ko"));
 const cards = ["effg","pts","reb","ast","stl","blk"].map(k => `<section class="card"><div class="card-title"><h3>${esc(M[k].label)}</h3></div>${rankList(leaders(l,k,5),M[k].get,M[k].f)}</section>`).join("");
-const sub = C.eu ? `${C.nation} 1부 리그. 유럽리그 탭의 하위 리그입니다.` : l === "hs" ? "공식 개인 기록 DB가 공개되지 않아, 주요 전국대회 기사에 실린 대회 기록을 모아 만든 유망주 기록입니다." : l === "ucol" ? "KUSF 대학농구 U-리그 개인·팀 기록." : C.full;
+const sub = C.eu ? `${C.nation} 1부 리그. 유럽리그 탭의 하위 리그입니다.` : l === "hs" ? "한국중고농구연맹 국내대회 남고부 경기 기록지의 숫자를 모아 만든 시즌 기록입니다. 전문가 유망주 보드를 함께 보여 줍니다." : l === "ucol" ? "KUSF 대학농구 U-리그 개인·팀 기록." : C.full;
 return `${head(C.eu ? "유럽리그 · " + C.name : C.full || C.name,sub,`${raw?.season || ""} 시즌 · 출처 ${raw?.source || "수집 대기"}`)}
 ${raw?.snapshot ? `<p class="note">이 리그 기록은 공개 기록 사이트가 자동 수집 서버의 접속을 막고 있어, 브라우저에서 내려받은 ${esc(dateText(raw.updated))} 기준 스냅샷으로 보여 줍니다.</p>` : ""}
 ${C.eu || l === "eu" ? `<div class="section-head">${tabs("eu-league",EU.map(k => [k,LG[k].name]),l)}</div>` : ""}
