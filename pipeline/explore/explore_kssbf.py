@@ -23,7 +23,7 @@ for a in soup.select("a[href*='ctid']"):
     m = re.search(r"ctid=(\d+)", a["href"])
     if m and a.get_text(strip=True): contests.setdefault(m.group(1), a.get_text(strip=True))
 print("contest links (ctid → label):", list(contests.items())[:20])
-rows = soup.select("table tbody tr")
+rows = [tr for tr in soup.select("table tr") if tr.find("td")]
 print("rows on page:", len(rows))
 games = []
 for tr in rows:

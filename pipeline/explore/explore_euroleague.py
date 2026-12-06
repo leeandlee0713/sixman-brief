@@ -15,7 +15,14 @@ for comp in ["E", "U"]:
     except Exception as e: print("game report error:", e)
     polite_sleep()
     try:
-        box = BoxScoreData(comp).get_player_boxscore_stats_data(season=2026, gamecode=1)
+        bd = BoxScoreData(comp)
+        names = [m for m in dir(bd) if not m.startswith("_")]
+        print("BoxScoreData methods:", names)
+        fn = next((getattr(bd, m) for m in ["get_player_boxscore_stats_data", "get_boxscore_data"] if hasattr(bd, m)), None)
+        print("signature:", inspect.signature(fn) if fn else None)
+        try: box = fn(season=2026, gamecode=1)
+        except TypeError: box = fn(2026, 1)
+        if isinstance(box, dict): print("dict keys:", list(box)); box = pd.json_normalize(box.get("Stats") or box)
         print("\nplayer boxscore columns:", list(box.columns)); print(box.head(5))
         pts = box.groupby("Team")["Points"].sum() if "Points" in box and "Team" in box else None
         print("\nsum of player points by team:", pts.to_dict() if pts is not None else "(columns differ)")
