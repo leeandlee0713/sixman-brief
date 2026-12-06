@@ -31,7 +31,7 @@ def _name(raw: str) -> str:
     if "," in raw:
         last, first = [x.strip() for x in raw.split(",", 1)]
         raw = f"{first} {last}"
-    return " ".join(w.capitalize() if w.isupper() else w for w in raw.split())
+    return " ".join(w.title() if w.isupper() else w for w in raw.split())
 
 
 def _sleep():
