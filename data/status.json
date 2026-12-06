@@ -1,97 +1,119 @@
 {
  "sources": {
   "kbl": {
-   "ok": false,
-   "error": "https://api-stats.kbl.or.kr/api/records/player/general/traditional?seasonCode=49&gameCode=01&sortDataSc=SCORE&sortOrderSc=desc&perCn=0&lastCn=0&partIfList=0&draftNo=0&listCn=600&pageNo=1&ruleCk=0 → HTTP 401",
-   "failedAt": "2026-12-06T13:20+09:00"
+   "ok": true,
+   "mode": "snapshot",
+   "at": "2026-12-06T04:51+09:00",
+   "players": 159,
+   "note": "브라우저 스냅샷"
   },
   "nba": {
    "ok": true,
-   "at": "2026-12-06T13:20+09:00",
+   "at": "2026-12-06T13:52+09:00",
    "players": 490,
    "teams": 30,
    "changed": true,
-   "ms": 6670
+   "ms": 9477
   },
   "ncaa": {
    "ok": true,
-   "at": "2026-12-06T13:20+09:00",
+   "at": "2026-12-06T13:52+09:00",
    "players": 900,
    "teams": 321,
    "changed": true,
-   "ms": 1546
+   "ms": 2197
   },
   "el": {
    "ok": true,
-   "at": "2026-12-06T13:20+09:00",
+   "at": "2026-12-06T13:52+09:00",
    "players": 309,
    "teams": 24,
    "changed": true,
-   "ms": 10955
+   "ms": 12463
   },
   "ucol": {
    "ok": true,
-   "at": "2026-12-06T13:20+09:00",
+   "at": "2026-12-06T13:52+09:00",
    "players": 155,
    "teams": 11,
    "changed": true,
-   "ms": 2863
+   "ms": 2218
   },
   "eu_acb": {
-   "ok": false,
-   "error": "https://basketball.realgm.com/international/league/4/Spanish-ACB/stats/2027/Totals/All/All/points/All/desc/1 → HTTP 403",
-   "failedAt": "2026-12-06T13:20+09:00"
+   "ok": true,
+   "mode": "snapshot",
+   "at": "2026-12-06T04:53+09:00",
+   "players": 260,
+   "note": "브라우저 스냅샷"
   },
   "eu_bsl": {
-   "ok": false,
-   "error": "https://basketball.realgm.com/international/league/7/Turkish-BSL/stats/2027/Totals/All/All/points/All/desc/1 → HTTP 403",
-   "failedAt": "2026-12-06T13:20+09:00"
+   "ok": true,
+   "mode": "snapshot",
+   "at": "2026-12-06T04:53+09:00",
+   "players": 227,
+   "note": "브라우저 스냅샷"
   },
   "eu_gbl": {
-   "ok": false,
-   "error": "https://basketball.realgm.com/international/league/8/Greek-HEBA-A1/stats/2027/Totals/All/All/points/All/desc/1 → HTTP 403",
-   "failedAt": "2026-12-06T13:20+09:00"
+   "ok": true,
+   "mode": "snapshot",
+   "at": "2026-12-06T04:53+09:00",
+   "players": 206,
+   "note": "브라우저 스냅샷"
   },
   "eu_lba": {
-   "ok": false,
-   "error": "https://basketball.realgm.com/international/league/6/Italian-Lega-Basket-Serie-A/stats/2027/Totals/All/All/points/All/desc/1 → HTTP 403",
-   "failedAt": "2026-12-06T13:20+09:00"
+   "ok": true,
+   "mode": "snapshot",
+   "at": "2026-12-06T04:53+09:00",
+   "players": 212,
+   "note": "브라우저 스냅샷"
   },
   "eu_lnb": {
-   "ok": false,
-   "error": "https://basketball.realgm.com/international/league/12/French-Jeep-Elite/stats/2027/Totals/All/All/points/All/desc/1 → HTTP 403",
-   "failedAt": "2026-12-06T13:20+09:00"
+   "ok": true,
+   "mode": "snapshot",
+   "at": "2026-12-06T04:53+09:00",
+   "players": 210,
+   "note": "브라우저 스냅샷"
   },
   "eu_bbl": {
-   "ok": false,
-   "error": "https://basketball.realgm.com/international/league/15/German-BBL/stats/2027/Totals/All/All/points/All/desc/1 → HTTP 403",
-   "failedAt": "2026-12-06T13:20+09:00"
+   "ok": true,
+   "mode": "snapshot",
+   "at": "2026-12-06T04:53+09:00",
+   "players": 251,
+   "note": "브라우저 스냅샷"
   },
   "eu_aba": {
-   "ok": false,
-   "error": "https://basketball.realgm.com/international/league/18/Adriatic-League-Liga-ABA/stats/2027/Totals/All/All/points/All/desc/1 → HTTP 403",
-   "failedAt": "2026-12-06T13:20+09:00"
+   "ok": true,
+   "mode": "snapshot",
+   "at": "2026-12-06T04:53+09:00",
+   "players": 277,
+   "note": "브라우저 스냅샷"
   },
   "eu_lkl": {
-   "ok": false,
-   "error": "https://basketball.realgm.com/international/league/10/Lithuanian-LKL/stats/2027/Totals/All/All/points/All/desc/1 → HTTP 403",
-   "failedAt": "2026-12-06T13:20+09:00"
+   "ok": true,
+   "mode": "snapshot",
+   "at": "2026-12-06T04:53+09:00",
+   "players": 134,
+   "note": "브라우저 스냅샷"
   },
   "eu_isr": {
-   "ok": false,
-   "error": "https://basketball.realgm.com/international/league/11/Israeli-BSL/stats/2027/Totals/All/All/points/All/desc/1 → HTTP 403",
-   "failedAt": "2026-12-06T13:20+09:00"
+   "ok": true,
+   "mode": "snapshot",
+   "at": "2026-12-06T04:53+09:00",
+   "players": 185,
+   "note": "브라우저 스냅샷"
   },
   "eu_vtb": {
-   "ok": false,
-   "error": "https://basketball.realgm.com/international/league/35/VTB-United-League/stats/2027/Totals/All/All/points/All/desc/1 → HTTP 403",
-   "failedAt": "2026-12-06T13:20+09:00"
+   "ok": true,
+   "mode": "snapshot",
+   "at": "2026-12-06T04:53+09:00",
+   "players": 163,
+   "note": "브라우저 스냅샷"
   },
   "news": {
    "ok": true,
-   "at": "2026-12-06T13:20+09:00"
+   "at": "2026-12-06T13:52+09:00"
   }
  },
- "checked": "2026-12-06T13:20+09:00",
+ "checked": "2026-12-06T13:52+09:00",
  "season": "2026-27"
 }
