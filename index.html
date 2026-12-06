@@ -844,7 +844,7 @@ const fga = tot("fga"),fta = tot("fta");
 const lite = LG[l]?.lite;
 return `<div class="stat-grid">${[
 stat("순위권 선수",fmt(ps.length) + "명"),
-stat("경기당 득점(순위권 평균)",pg(tot("pts") / tot("gp"))),
+stat("선수 1인 경기당 득점(평균)",pg(tot("pts") / tot("gp"))),
 lite ? stat("2점슛 성공률 중앙값",pct(median(ps.map(p => p.p2)))) : stat("리그 야투율",pct(divide(tot("fgm"),fga))),
 lite ? stat("3점슛 성공률 중앙값",pct(median(ps.map(p => p.tpp)))) : stat("리그 3점슛 성공률",pct(divide(tot("tpm"),tot("tpa")))),
 lite ? stat("자유투 성공률 중앙값",pct(median(ps.map(p => p.ftp)))) : stat("리그 TS%",pct(divide(tot("pts"),2 * (fga + .44 * fta)))),
