@@ -134,6 +134,15 @@ class KSSBF:
                 if not ws or not re.search(r"[가-힣A-Za-z]", ws[0]["text"]):
                     continue
                 pre = [w["text"] for w in ws if w["x1"] <= left_edge]
+                if not pre:   # long name running into the first column: take leading non-numeric words
+                    pre = []
+                    for w in ws:
+                        if re.fullmatch(r"[\d:*]+", w["text"]):
+                            break
+                        pre.append(w["text"])
+                    left_edge = max(left_edge, max((w["x1"] for w in ws if w["text"] in pre), default=left_edge))
+                if not pre:
+                    continue
                 name = pre[0]
                 starter = "*" in pre
                 number = next((t for t in pre[1:] if t.isdigit()), None)
@@ -251,6 +260,9 @@ class KSSBF:
 
     # ---------- incremental run ----------
     def run(self, synced: set[str], max_games: int = 60, only_gmid: str | None = None) -> list[Match]:
+        from core.http import STATE
+        ff = STATE / "kssbf_failures.json"
+        fails = json.loads(ff.read_text()) if ff.exists() else {}
         out = []
         contests = self.contests()
         print(f"  tournaments {self.season}:", ", ".join(c["name"] for c in contests))
@@ -261,13 +273,19 @@ class KSSBF:
                 mid = f"kssbf-{g['gmid']}"
                 if only_gmid and g["gmid"] != only_gmid:
                     continue
-                if mid in synced:
-                    continue
+                if mid in synced or (fails.get(mid, 0) >= 3 and not only_gmid):
+                    continue   # synced, or rejected three times (see error_logs/) — stop asking the server
                 if len(out) >= max_games:
-                    return out
+                    break
                 m = self.collect_game(g)
                 if m:
-                    out.append(m)
+                    out.append(m); fails.pop(mid, None)
+                else:
+                    fails[mid] = fails.get(mid, 0) + 1
                 if only_gmid:
-                    return out
+                    break
+            else:
+                continue
+            break
+        ff.write_text(json.dumps(fails, indent=1))
         return out
