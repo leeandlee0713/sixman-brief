@@ -30,3 +30,4 @@
 {"at": "2026-12-08T19:44:16+00:00", "source": "kssbf", "match_id": "kssbf-10221", "reason": "pdfplumber: invalid final basketball score"}
 {"at": "2026-12-08T19:44:27+00:00", "source": "kssbf", "match_id": "kssbf-10432", "reason": "pdfplumber: away player points 96 != team score 93; away period sum != final score"}
 {"at": "2026-12-08T19:45:43+00:00", "source": "lkl", "match_id": "schedule", "reason": "PermissionError: robots.txt unavailable: HTTP 403 at https://lkl.lt"}
+{"at": "2026-12-09T19:50:07+00:00", "source": "lkl", "match_id": "schedule", "reason": "PermissionError: robots.txt unavailable: HTTP 403 at https://lkl.lt"}
