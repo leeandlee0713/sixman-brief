@@ -42,7 +42,8 @@ def main():
                     if comp=='E':collected.append(api.collect(next(g for g in api.played_games() if g['code']==a.el_game)))
                 else:collected+=api.run(pub.synced,max_games=a.max_games)
             except Exception as e:log_error('euroleague' if comp=='E' else 'eurocup','schedule',str(e)[:250])
-    if want('euro_domestic'):
+    # Keep the shared daily job for KSSBF and EuroLeague/EuroCup. Manual syncs still work.
+    if want('euro_domestic') and os.environ.get('GITHUB_EVENT_NAME') != 'schedule':
         http=Polite()
         for league in leagues:
             adapter=ADAPTERS[league](season=a.season or SEASON,http=http)

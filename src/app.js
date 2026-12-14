@@ -399,12 +399,12 @@ const teams = (db.teams[l] || []).slice().sort((a,b) => String(a.ko).localeCompa
 const cards = ["effg","pts","reb","ast","stl","blk"].map(k => `<section class="card"><div class="card-title"><h3>${esc(M[k].label)}</h3></div>${rankList(leaders(l,k,5),M[k].get,M[k].f)}</section>`).join("");
 const sub = C.eu ? `${C.nation} 1부 리그. 유럽리그 탭의 하위 리그입니다.` : l === "hs" ? "한국중고농구연맹 국내대회 남고부 경기 기록지의 숫자를 모아 만든 시즌 기록입니다. 전문가 유망주 보드를 함께 보여 줍니다." : l === "ucol" ? "KUSF 대학농구 U-리그 개인·팀 기록." : C.full;
 return `${head(C.eu ? "유럽리그 · " + C.name : C.full || C.name,sub,`${raw?.season || ""} 시즌 · 출처 ${raw?.source || "수집 대기"}`)}
-${["eu_bsl","eu_lnb","eu_bbl"].includes(l) ? `<p class="note"><strong>자동 갱신 제외(스냅샷)</strong> · ${esc(dateText(raw?.updated))} 기준. ${esc((db.status?.sources?.[l]?.note || "공식 기록 자동 접근 불가").replace(/^자동 갱신 제외\(스냅샷\)\s*·\s*/,""))}</p>` : raw?.snapshot ? `<p class="note">${esc(dateText(raw.updated))} 기준 스냅샷 · 공식 종료 경기의 수집·검증이 완료되면 시즌 기록이 전환됩니다.</p>` : ""}
-${C.eu && db.status?.sources?.[l]?.mode && !["official","snapshot"].includes(db.status.sources[l].mode) ? `<p class="note">${esc(db.status.sources[l].note)} (${db.status.sources[l].validated || 0}/${db.status.sources[l].finished || 0}경기). 최근 경기에는 검증을 통과한 공식 기록을 표시합니다.</p>` : ""}
+${["eu_bsl","eu_lnb","eu_bbl"].includes(l) ? `<p class="note"><strong>자동 갱신 제외(스냅샷)</strong> · ${esc(dateText(raw?.updated))} 기준. ${esc((db.status?.sources?.[l]?.note || "공식 기록 자동 접근 불가").replace(/^자동 갱신 제외\(스냅샷\)\s*·\s*/,""))}</p>` : C.eu ? note(euUpdateStatus(l)) : ""}
+${C.eu && db.status?.sources?.[l]?.mode && !["official","snapshot"].includes(db.status.sources[l].mode) ? `<p class="note">마지막 검증 결과 (${db.status.sources[l].validated || 0}/${db.status.sources[l].finished || 0}경기). 최근 경기에는 검증을 통과한 공식 기록을 표시합니다.</p>` : ""}
 ${C.eu && raw?.note ? `<p class="note">${esc(raw.note)}</p>` : ""}
 ${C.eu && raw?.sourcePage ? `<p class="note">출처: ${external(raw.sourcePage,"공식 경기 일정·결과")}</p>` : ""}
 ${C.eu || l === "eu" ? `<div class="section-head">${tabs("eu-league",EU.map(k => [k,LG[k].name]),l)}</div>` : ""}
-${!raw ? `<div class="notice">${esc(C.name)} 기록 파일이 아직 수집되지 않았습니다. 자동 수집은 ${C.eu ? "매일 03:43에" : "매시간"} 다시 시도합니다.</div>` : ""}
+${!raw ? `<div class="notice">${esc(C.name)} 기록 파일이 아직 수집되지 않았습니다. ${C.eu ? "" : "자동 수집은 매시간 다시 시도합니다."}</div>` : ""}
 ${raw ? leagueAverages(l) : ""}
 ${l === "hs" ? hsNotes() : ""}
 <section class="card section"><div class="card-title"><h2>순위</h2>${raw?.updated ? `<span class="pill">${esc(dateText(raw.updated))} 기준</span>` : ""}</div>${standingsTable(l)}</section>
@@ -435,8 +435,7 @@ ${r.note ? `<section class="card section"><div class="card-title"><h2>고교농�
 function euUpdateStatus(l) {
 if (!db.raw[l]) return "수집 대기";
 if (["eu_bsl","eu_lnb","eu_bbl"].includes(l)) return "자동 갱신 제외(스냅샷)";
-if (db.status?.sources?.[l]?.mode === "retained") return "이전 기록 유지";
-return db.raw[l]?.snapshot ? "공식 기록 수집 중" : "공식 기록 · 매일 갱신";
+return db.raw[l]?.snapshot ? "자동 갱신 일시 중지 · 스냅샷" : "자동 갱신 일시 중지";
 }
 function renderEu() {
 const all = inLeague("eu");
