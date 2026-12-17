@@ -1,12 +1,13 @@
-// THE SIXMAN BRIEF updater. Runs every source; a failed source keeps its previous file.
-// ONLY=kbl,nba,... limits the run (GitHub Actions input "only").
+// European sources require an explicit selection during a manual run.
 import fs from "node:fs";
 import { D, log, readJSON, writeIfChanged, kstISO, SEASON_LABEL } from "./lib.mjs";
 import * as S from "./sources.mjs";
 import { updateNews } from "./news.mjs";
 
 const only = new Set(String(process.env.ONLY || "").split(",").map(s => s.trim()).filter(Boolean));
-const want = k => !only.size || only.has(k) || (k.startsWith("eu_") && only.has("eu"));
+const manual = !process.env.GITHUB_EVENT_NAME || process.env.GITHUB_EVENT_NAME === "workflow_dispatch";
+const europe = manual ? only : new Set();
+const want = k => !only.size || only.has(k);
 const status = readJSON(D("status.json"), { sources: {} });
 status.sources ||= {};
 
@@ -14,14 +15,14 @@ const jobs = [
   ["kbl", () => S.kbl()],
   ["nba", () => S.nba()],
   ["ncaa", () => S.ncaa()],
-  ["el", () => S.euroleague()],
   ["ucol", () => S.ucol()],
 ];
+if (europe.has("el")) jobs.push(["el", () => S.euroleague()]);
 
-// Domestic leagues are owned only by the official daily pipeline.
+// Domestic stats belong to the manual pipeline. Never touch their status on a timer.
 for (const e of S.EURO) {
   const key = "eu_" + e.key;
-  if (!want(key)) continue;
+  if (!europe.has("eu") && !europe.has(key)) continue;
   const prev = readJSON(D(key + ".json"), null);
   status.sources[key] ||= { ok: !!prev, mode: "snapshot", at: prev?.updated || null, note: "공식 기록 수집 대기" };
 }
@@ -50,7 +51,7 @@ for (const [key, fn] of jobs) {
 if (want("news")) {
   try {
     const prev = readJSON(D("news.json"), {});
-    writeIfChanged(D("news.json"), JSON.stringify(await updateNews(prev), null, 0));
+    writeIfChanged(D("news.json"), JSON.stringify(await updateNews(prev, europe), null, 0));
     status.sources.news = { ok: true, at: kstISO };
   } catch (e) { status.sources.news = { ok: false, error: e.message, failedAt: kstISO }; }
 }

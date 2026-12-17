@@ -28,12 +28,13 @@ def main():
     leagues=a.leagues.split(',') if a.leagues else list(ADAPTERS)
     if any(k not in ADAPTERS for k in leagues):ap.error('unsupported domestic league')
     pub=Publisher();collected=[];reports={}
-    want=lambda s:a.source in ('all',s) or (a.source=='euro_basketball' and s in ('euroleague','euro_domestic'))
-    if want('kssbf'):
+    # Shared schedules and unscoped runs must never request European data.
+    manual = os.environ.get('GITHUB_EVENT_NAME', '') in ('', 'workflow_dispatch')
+    if a.source in ('all', 'kssbf'):
         from adapters.kssbf_basketball import KSSBF
         try:collected+=KSSBF(season=a.season).run(pub.synced,max_games=a.max_games,only_gmid=a.gmid)
         except Exception as e:log_error('kssbf','schedule',str(e)[:250])
-    if want('euroleague'):
+    if manual and a.source in ('euroleague', 'euro_basketball'):
         from adapters.euro_basketball import EuroLeagueAPI
         for comp in ('E','U'):
             try:
@@ -42,8 +43,7 @@ def main():
                     if comp=='E':collected.append(api.collect(next(g for g in api.played_games() if g['code']==a.el_game)))
                 else:collected+=api.run(pub.synced,max_games=a.max_games)
             except Exception as e:log_error('euroleague' if comp=='E' else 'eurocup','schedule',str(e)[:250])
-    # Keep the shared daily job for KSSBF and EuroLeague/EuroCup. Manual syncs still work.
-    if want('euro_domestic') and os.environ.get('GITHUB_EVENT_NAME') != 'schedule':
+    if manual and a.source in ('euro_domestic', 'euro_basketball'):
         http=Polite()
         for league in leagues:
             adapter=ADAPTERS[league](season=a.season or SEASON,http=http)

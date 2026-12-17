@@ -19,6 +19,7 @@ jobs:
           node-version: 22
       - run: pip install requests beautifulsoup4
       - run: python -m unittest discover -s pipeline/tests -v
+      - run: node scripts/test-pause.mjs
       - run: node scripts/build.mjs && node scripts/check.mjs
       - name: Verify generated site is committed
         run: git diff --exit-code -- index.html

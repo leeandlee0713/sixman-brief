@@ -5,9 +5,10 @@ on:
   workflow_dispatch:
     inputs:
       source:
+        description: "기본 수집은 고교농구만 실행하며 유럽은 직접 선택한 경우에만 수집"
         type: choice
         options: [all, kssbf, euro_basketball, euroleague, euro_domestic]
-        default: all
+        default: kssbf
       leagues:
         description: "유럽 국내 리그 한정 (예: eu_lba,eu_vtb), 비우면 7개"
         required: false
@@ -50,7 +51,7 @@ jobs:
         continue-on-error: true
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          SOURCE: ${{ inputs.source || 'all' }}
+          SOURCE: ${{ github.event_name == 'schedule' && 'kssbf' || inputs.source || 'kssbf' }}
           MAX_GAMES: ${{ inputs.max_games || '80' }}
           LEAGUES: ${{ inputs.leagues }}
           GMID: ${{ inputs.gmid }}

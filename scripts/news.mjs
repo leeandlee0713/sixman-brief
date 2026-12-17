@@ -37,9 +37,11 @@ async function rss(q) {
 const grams = t => { const s = t.replace(/[^가-힣A-Za-z0-9]/g, ""); const g = new Set(); for (let i = 0; i < s.length - 1; i++) g.add(s.slice(i, i + 2)); return g; };
 const sim = (a, b) => { let n = 0; for (const x of a) if (b.has(x)) n++; return n / Math.max(1, Math.min(a.size, b.size)); };
 
-export async function updateNews(prev = {}) {
-  const out = { collected: kstISO.replace("T", " ") + " (KST, 구글 뉴스 자동 수집 · 화제성 순)" };
+export async function updateNews(prev = {}, europe = new Set()) {
+  // Preserve frozen feeds when the other leagues refresh this shared file.
+  const out = { ...prev, collected: kstISO.replace("T", " ") + " (KST, 구글 뉴스 자동 수집 · 화제성 순)" };
   for (const [lg, qs] of Object.entries(NEWS_Q)) {
+    if ((lg === "el" || lg === "eu") && !europe.has(lg)) continue;
     const arts = [];
     for (const q of qs) {
       try { for (const n of await rss(q)) if (!OFF.test(n.title) && KW[lg].test(n.title) && n.title.length >= 8) arts.push(n); }

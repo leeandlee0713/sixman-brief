@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "일부만 실행 (예: kbl,nba,eu,news) — 비우면 전체"
+        description: "기본은 유럽 제외. 유로리그 기록은 el, 유럽 뉴스 포함은 news,el,eu"
         required: false
         default: ""
 permissions:
@@ -23,10 +23,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Collect KBL / NBA / NCAA / EuroLeague / Europe / college / news
+      - name: Collect selected sources (Europe is manual only)
         run: node scripts/update.mjs
         env:
-          ONLY: ${{ github.event.inputs.only }}
+          ONLY: ${{ github.event_name == 'schedule' && 'kbl,nba,ncaa,ucol,news' || inputs.only }}
       - name: Commit if data changed (heartbeat at least daily)
         run: |
           git config user.name "sixman-bot"
